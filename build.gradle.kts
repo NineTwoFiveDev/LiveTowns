@@ -35,6 +35,11 @@ dependencies {
         // Paper already provides SLF4J on the server classpath.
         exclude(group = "org.slf4j")
     }
+    testImplementation(platform("org.junit:junit-bom:5.14.5"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.11") {
         exclude(group = "com.github.waffle")
         exclude(group = "org.slf4j")
@@ -46,6 +51,10 @@ tasks {
         options.encoding = "UTF-8"
         options.release.set(21)
         options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-processing", "-Xlint:-serial", "-parameters"))
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     withType<Javadoc>().configureEach {

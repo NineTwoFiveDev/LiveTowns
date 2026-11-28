@@ -3,8 +3,9 @@
 Living, growing NPC villages for Paper, Purpur and Folia. Server-side only: vanilla Java and
 Bedrock (Geyser) clients need no mods.
 
-> Status: **Phase 1, project scaffolding.** The build, plugin descriptor, configuration layer and
-> the Paper/Folia scheduler abstraction are in place. Gameplay systems arrive in later phases.
+> Status: **Phase 2, domain models.** Scaffolding (build, config, Paper/Folia scheduler), the
+> village/culture domain model, data-driven culture loading and the spatial village index are in
+> place. Construction, simulation, storage and gameplay arrive in later phases.
 
 ## Requirements
 
@@ -30,12 +31,27 @@ Paper.
 src/main/java/dev/ninetwofive/livetowns/
 ├── LiveTownsPlugin.java          entry point, lifecycle wiring
 ├── config/                       BoostedYAML loading, validated settings snapshot, MiniMessage messages
-└── scheduler/                    TaskScheduler abstraction + Paper and Folia implementations
+├── culture/                      culture YAML parser, registry, block data validation
+├── domain/                       positions, bounds, rotation, resources and the resource ledger
+│   ├── culture/                  Culture, BuildingBlueprint, VillagerRole, TradeOffer, CurrencySpec
+│   └── village/                  Village, ConstructionTask, ReputationStanding, VillagerProfile, PlacedBuilding
+├── scheduler/                    TaskScheduler abstraction + Paper and Folia implementations
+└── village/                      VillageManager and the lock-free chunk-bucket VillageIndex
 src/main/resources/
 ├── plugin.yml                    folia-supported: true, permissions, soft-dependencies
 ├── config.yml                    gameplay, performance and storage options
-└── messages.yml                  all player-facing text (MiniMessage)
+├── messages.yml                  all player-facing text (MiniMessage)
+└── cultures/norman.yml           bundled culture: 8 buildings, 6 roles, 8 trades
 ```
+
+## Testing
+
+```bash
+./gradlew test
+```
+
+Unit tests cover the domain model, settings parsing, the culture parser and the spatial index without
+a server.
 
 ## Threading rule
 
