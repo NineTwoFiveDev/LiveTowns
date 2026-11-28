@@ -69,6 +69,9 @@ simulation:
 
 construction:
   enabled: true
+  # How fast a village builds, in blocks per minute of village labour. This sets the pace both
+  # while players watch and in the background simulation; the caps below only protect the server.
+  build-speed-blocks-per-minute: 60
   # Builder cycle interval. Each cycle places up to "blocks-per-village" blocks for every village
   # under construction, subject to the caps below.
   interval-ticks: 2
@@ -78,7 +81,8 @@ construction:
   # Absolute server-wide cap per cycle.
   max-blocks-per-server: 256
   # Pause all construction while the server's average tick time exceeds this many milliseconds.
-  # 50 ms = 20 TPS. Set to 0 to disable.
+  # 50 ms = 20 TPS. Set to 0 to disable. On Folia each region is measured separately and the
+  # pause starts once that region drops below 20 TPS (at least 55 ms per tick).
   pause-above-mspt: 45.0
   # Village must hold the resources in its town hall ledger before a block is placed.
   require-resources: true

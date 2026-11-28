@@ -27,6 +27,7 @@ public final class Culture {
     private final Map<String, TradeOffer> trades;
     private final String townHallId;
     private final List<String> startingBuildings;
+    private final SettlementRules settlement;
 
     /**
      * @param id                culture id (lower-case)
@@ -39,13 +40,14 @@ public final class Culture {
      * @param trades            trade offers in declaration order
      * @param townHallId        id of the tier-1 town hall blueprint
      * @param startingBuildings blueprint ids queued when a village is founded, after the town hall
+     * @param settlement        starting resources, villagers and growth rules
      * @throws IllegalArgumentException if the definition is internally inconsistent
      */
     public Culture(@NotNull String id, @NotNull String displayName, @NotNull String description,
                    @NotNull CurrencySpec currency, @NotNull List<String> villageNames,
                    @NotNull Collection<BuildingBlueprint> buildings, @NotNull Collection<VillagerRole> roles,
                    @NotNull Collection<TradeOffer> trades, @NotNull String townHallId,
-                   @NotNull List<String> startingBuildings) {
+                   @NotNull List<String> startingBuildings, @NotNull SettlementRules settlement) {
         this.id = Objects.requireNonNull(id, "id");
         this.displayName = Objects.requireNonNull(displayName, "displayName");
         this.description = Objects.requireNonNull(description, "description");
@@ -56,6 +58,7 @@ public final class Culture {
         this.trades = index(trades, TradeOffer::id, "trade");
         this.townHallId = Objects.requireNonNull(townHallId, "townHallId");
         this.startingBuildings = List.copyOf(startingBuildings);
+        this.settlement = Objects.requireNonNull(settlement, "settlement");
         validate();
     }
 
@@ -97,6 +100,11 @@ public final class Culture {
             if (trade.role() != null && !roles.containsKey(trade.role())) {
                 throw new IllegalArgumentException("trade '" + trade.id() + "' references unknown role '"
                         + trade.role() + "'");
+            }
+        }
+        for (String role : settlement.startingVillagers().keySet()) {
+            if (!roles.containsKey(role)) {
+                throw new IllegalArgumentException("starting villager role '" + role + "' is not defined");
             }
         }
         detectUpgradeCycles();
@@ -175,6 +183,11 @@ public final class Culture {
     /** @return blueprint ids queued after the town hall when a village is founded */
     public @NotNull List<String> startingBuildings() {
         return startingBuildings;
+    }
+
+    /** @return starting resources, villagers and growth rules */
+    public @NotNull SettlementRules settlement() {
+        return settlement;
     }
 
     /**

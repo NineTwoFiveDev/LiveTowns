@@ -55,6 +55,14 @@ public final class BukkitBlockDataResolver implements BlockDataResolver {
         return Optional.of(placement);
     }
 
+    /**
+     * @param blockData a block data string
+     * @return a fresh, mutable copy of the parsed block data, or empty if invalid
+     */
+    public @NotNull Optional<BlockData> blockData(@NotNull String blockData) {
+        return parse(blockData).map(BlockData::clone);
+    }
+
     private Optional<BlockData> parse(String blockData) {
         return parsed.computeIfAbsent(blockData, key -> {
             try {

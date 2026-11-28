@@ -4,11 +4,17 @@ import dev.ninetwofive.livetowns.config.ConfigException;
 import dev.ninetwofive.livetowns.config.ConfigManager;
 import dev.ninetwofive.livetowns.config.Messages;
 import dev.ninetwofive.livetowns.config.PluginSettings;
+import dev.ninetwofive.livetowns.construction.ConstructionManager;
 import dev.ninetwofive.livetowns.culture.BukkitBlockDataResolver;
 import dev.ninetwofive.livetowns.culture.CultureRegistry;
 import dev.ninetwofive.livetowns.scheduler.TaskScheduler;
 import dev.ninetwofive.livetowns.scheduler.TaskSchedulers;
+import dev.ninetwofive.livetowns.simulation.VillageSimulation;
+import dev.ninetwofive.livetowns.simulation.VillageSimulationEngine;
+import dev.ninetwofive.livetowns.village.PlayerPositionTracker;
+import dev.ninetwofive.livetowns.village.VillageFactory;
 import dev.ninetwofive.livetowns.village.VillageManager;
+import java.time.Clock;
 import java.util.logging.Level;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -17,7 +23,8 @@ import org.jetbrains.annotations.NotNull;
  * LiveTowns entry point.
  *
  * <p>Wires up, in dependency order: the platform-aware {@link TaskScheduler}, the configuration
- * layer, the culture registry and the village manager. Later phases register their managers here and
+ * layer, the culture registry, the village manager, the player position tracker, the in-world
+ * {@link ConstructionManager} and the {@link VillageSimulationEngine}. Later phases register their managers here and
  * tear them down in reverse order in {@link #onDisable()}.</p>
  */
 public final class LiveTownsPlugin extends JavaPlugin {
@@ -26,12 +33,17 @@ public final class LiveTownsPlugin extends JavaPlugin {
     private ConfigManager configManager;
     private CultureRegistry cultureRegistry;
     private VillageManager villageManager;
+    private VillageFactory villageFactory;
+    private PlayerPositionTracker playerTracker;
+    private ConstructionManager constructionManager;
+    private VillageSimulationEngine simulationEngine;
 
     @Override
     public void onEnable() {
         scheduler = TaskSchedulers.create(this);
         configManager = new ConfigManager(this);
-        cultureRegistry = new CultureRegistry(this, new BukkitBlockDataResolver(getServer()));
+        BukkitBlockDataResolver blockData = new BukkitBlockDataResolver(getServer());
+        cultureRegistry = new CultureRegistry(this, blockData);
         villageManager = new VillageManager();
         try {
             ConfigManager.LoadResult result = configManager.load();
@@ -46,6 +58,18 @@ public final class LiveTownsPlugin extends JavaPlugin {
             return;
         }
 
+        Clock clock = Clock.systemUTC();
+        VillageSimulation simulation = new VillageSimulation();
+        villageFactory = new VillageFactory(villageManager, simulation);
+        playerTracker = new PlayerPositionTracker(scheduler);
+        getServer().getPluginManager().registerEvents(playerTracker, this);
+        playerTracker.trackOnline(getServer());
+        constructionManager = new ConstructionManager(getServer(), scheduler, configManager, cultureRegistry,
+                villageManager, simulation, blockData, playerTracker, clock, getLogger());
+        simulationEngine = new VillageSimulationEngine(scheduler, configManager, cultureRegistry, villageManager,
+                simulation, constructionManager, playerTracker, clock, getLogger());
+        simulationEngine.start();
+
         getLogger().info("LiveTowns " + getPluginMeta().getVersion() + " enabled on "
                 + getServer().getName() + " " + getServer().getMinecraftVersion()
                 + " using the " + scheduler.platform() + " scheduler.");
@@ -56,6 +80,12 @@ public final class LiveTownsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (simulationEngine != null) {
+            simulationEngine.stop();
+        }
+        if (playerTracker != null) {
+            playerTracker.shutdown();
+        }
         if (villageManager != null) {
             villageManager.clear();
         }
@@ -75,6 +105,9 @@ public final class LiveTownsPlugin extends JavaPlugin {
     public @NotNull ConfigManager.LoadResult reloadConfiguration() throws ConfigException {
         ConfigManager.LoadResult result = configManager().load();
         cultureRegistry().load(configManager.settings());
+        if (simulationEngine != null) {
+            simulationEngine.reload();
+        }
         return result;
     }
 
@@ -104,6 +137,27 @@ public final class LiveTownsPlugin extends JavaPlugin {
      */
     public @NotNull VillageManager villageManager() {
         return requireEnabled(villageManager);
+    }
+
+    /**
+     * @return founds new villages
+     */
+    public @NotNull VillageFactory villageFactory() {
+        return requireEnabled(villageFactory);
+    }
+
+    /**
+     * @return the in-world builder
+     */
+    public @NotNull ConstructionManager constructionManager() {
+        return requireEnabled(constructionManager);
+    }
+
+    /**
+     * @return the simulation engine
+     */
+    public @NotNull VillageSimulationEngine simulationEngine() {
+        return requireEnabled(simulationEngine);
     }
 
     /**

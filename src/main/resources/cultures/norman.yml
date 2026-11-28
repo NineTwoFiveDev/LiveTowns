@@ -8,7 +8,9 @@
 #  Blueprints: "palette" maps one character to block data; "layers" run bottom to top, each layer is
 #  a list of rows along Z (north to south) and each character is one block along X (west to east).
 #  A space or "." leaves the existing block alone. Map a character to minecraft:air to clear space.
-#  Without a "cost" section, the cost is the items needed to place every block.
+#  Without a "cost" section, the cost is the items needed to place every block. The Norman
+#  buildings list explicit costs in the basic materials their villagers produce, so villages can
+#  keep growing on their own.
 #  A blueprint can reuse another's layers with a YAML anchor (&name) and alias (*name).
 # ---------------------------------------------------------------------------------------------
 
@@ -35,6 +37,27 @@ village-names:
   - Valognes
   - Argentan
 
+villager-names: [Adela, Ansfrid, Beatrix, Bernard, Ermengarde, Geoffrey, Gunnor, Herleva, Hugh,
+                 Ivo, Mabel, Odo, Ralph, Richard, Robert, Rohais, Serlo, Turold, Walter, William]
+
+# Ledger contents of a newly founded village: enough for the town hall, a cottage and a field.
+starting-resources:
+  OAK_PLANKS: 160
+  OAK_LOG: 48
+  COBBLESTONE: 128
+  GLASS: 8
+  WHEAT: 48
+
+starting-villagers:
+  chief: 1
+  farmer: 2
+
+growth:
+  # A village with free housing gains one villager per interval, paying the food below.
+  interval-minutes: 10
+  food:
+    WHEAT: 12
+
 # Built first when a village is founded.
 town-hall: town_hall
 # Queued right after the town hall, in order.
@@ -47,8 +70,10 @@ roles:
     name: "Chief"
     cycle-seconds: 600
     max-per-village: 1
+    # The chief keeps a young village supplied until it has workshops.
     produces:
-      EMERALD: 1
+      OAK_PLANKS: 6
+      COBBLESTONE: 6
     appearance:
       profession: minecraft:cleric
       type: minecraft:plains
@@ -70,8 +95,8 @@ roles:
     cycle-seconds: 150
     max-per-village: 4
     produces:
-      OAK_LOG: 4
-      OAK_PLANKS: 8
+      OAK_LOG: 6
+      OAK_PLANKS: 16
     appearance:
       profession: minecraft:fletcher
       type: minecraft:plains
@@ -82,8 +107,9 @@ roles:
     cycle-seconds: 150
     max-per-village: 4
     produces:
-      COBBLESTONE: 12
-      STONE_BRICKS: 2
+      COBBLESTONE: 16
+      STONE_BRICKS: 6
+      GLASS: 2
     appearance:
       profession: minecraft:mason
       type: minecraft:plains
@@ -119,6 +145,11 @@ buildings:
     storage: 512
     roles: [chief]
     max-per-village: 1
+    cost:
+      OAK_PLANKS: 64
+      OAK_LOG: 12
+      COBBLESTONE: 48
+      GLASS: 4
     palette:
       C: "minecraft:cobblestone"
       L: "minecraft:oak_log"
@@ -150,6 +181,12 @@ buildings:
     storage: 1536
     roles: [chief]
     max-per-village: 1
+    cost:
+      STONE_BRICKS: 96
+      COBBLESTONE: 64
+      OAK_LOG: 16
+      GLASS: 8
+      IRON_INGOT: 4
     palette:
       C: "minecraft:stone_bricks"
       L: "minecraft:stripped_oak_log"
@@ -177,6 +214,11 @@ buildings:
     tier: 1
     housing: 3
     max-per-village: 8
+    cost:
+      OAK_PLANKS: 32
+      OAK_LOG: 8
+      COBBLESTONE: 24
+      GLASS: 2
     palette:
       C: "minecraft:cobblestone"
       L: "minecraft:oak_log"
@@ -211,12 +253,10 @@ buildings:
     layers:
       - ["LLLLLLL", "lFFFFFl", "lFFFFFl", "lFFWFFl", "lFFFFFl", "lFFFFFl", "LLLLLLL"]
       - ["       ", " wwwww ", " wwwww ", " cc cc ", " wwwww ", " wwwww ", "       "]
-    # Fields cost seeds and a little wood rather than the blocks themselves.
+    # Fields cost seed grain and a little wood rather than the blocks themselves.
     cost:
-      OAK_LOG: 24
-      WHEAT_SEEDS: 16
-      CARROT: 4
-      DIRT: 24
+      OAK_LOG: 12
+      WHEAT: 16
 
   woodcutter_lodge:
     name: "<#8b5a2b>Woodcutter's Lodge"
@@ -227,6 +267,10 @@ buildings:
     housing: 1
     roles: [woodcutter]
     max-per-village: 2
+    cost:
+      OAK_PLANKS: 40
+      OAK_LOG: 12
+      COBBLESTONE: 8
     palette:
       C: "minecraft:oak_planks"
       L: "minecraft:oak_log"
@@ -249,6 +293,10 @@ buildings:
     housing: 1
     roles: [mason]
     max-per-village: 2
+    cost:
+      COBBLESTONE: 48
+      OAK_PLANKS: 16
+      GLASS: 2
     palette:
       C: "minecraft:cobblestone"
       L: "minecraft:stone_bricks"
@@ -270,6 +318,10 @@ buildings:
     min-population: 6
     roles: [smith]
     max-per-village: 1
+    cost:
+      COBBLESTONE: 48
+      STONE_BRICKS: 24
+      OAK_LOG: 8
     palette:
       C: "minecraft:stone_bricks"
       L: "minecraft:cobblestone_wall"
@@ -293,6 +345,10 @@ buildings:
     min-population: 4
     roles: [merchant]
     max-per-village: 2
+    cost:
+      OAK_PLANKS: 16
+      OAK_LOG: 6
+      WHEAT: 16
     palette:
       F: "minecraft:oak_fence"
       R: "minecraft:red_wool"

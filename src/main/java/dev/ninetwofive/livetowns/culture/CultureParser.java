@@ -7,12 +7,15 @@ import dev.ninetwofive.livetowns.domain.culture.BuildingBlueprint;
 import dev.ninetwofive.livetowns.domain.culture.BuildingCategory;
 import dev.ninetwofive.livetowns.domain.culture.Culture;
 import dev.ninetwofive.livetowns.domain.culture.CurrencySpec;
+import dev.ninetwofive.livetowns.domain.culture.SettlementRules;
 import dev.ninetwofive.livetowns.domain.culture.TradeOffer;
 import dev.ninetwofive.livetowns.domain.culture.VillagerRole;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -152,10 +155,11 @@ public final class CultureParser {
             }
         }
 
+        SettlementRules settlement = parseSettlement(root, roleIds, problems);
         try {
             return new Culture(id, displayName, description, currency, names, buildings, roles, trades,
                     root.getString("town-hall", "town_hall"), stringList(root.getList("starting-buildings",
-                            List.of())));
+                            List.of())), settlement);
         } catch (IllegalArgumentException exception) {
             throw new CultureParseException(exception.getMessage());
         }
@@ -180,6 +184,44 @@ public final class CultureParser {
             item = Material.EMERALD;
         }
         return new CurrencySpec(type, item);
+    }
+
+    private static SettlementRules parseSettlement(Section root, Set<String> roleIds, List<String> problems) {
+        List<String> villagerNames = new ArrayList<>();
+        for (String name : stringList(root.getList("villager-names", List.of()))) {
+            if (name.length() <= 24) {
+                villagerNames.add(name);
+            } else {
+                problems.add("villager-names: '" + name + "' is longer than 24 characters; ignoring");
+            }
+        }
+        Map<String, Integer> villagers = new LinkedHashMap<>();
+        Section startingVillagers = root.getSection("starting-villagers", null);
+        if (startingVillagers != null) {
+            for (Object key : startingVillagers.getKeys()) {
+                String role = key.toString();
+                int count = startingVillagers.getInt(role, 0);
+                if (!roleIds.contains(role)) {
+                    problems.add("starting-villagers." + role + ": unknown role; ignoring");
+                } else if (count < 1) {
+                    problems.add("starting-villagers." + role + ": must be at least 1; ignoring");
+                } else {
+                    villagers.put(role, count);
+                }
+            }
+        }
+        Section growth = root.getSection("growth", null);
+        long minutes = growth == null ? 10 : growth.getLong("interval-minutes", 10L);
+        if (minutes < 1) {
+            problems.add("growth.interval-minutes: must be at least 1; using 10");
+            minutes = 10;
+        }
+        return new SettlementRules(
+                villagerNames,
+                resources(root.getSection("starting-resources", null), "starting-resources", problems),
+                villagers,
+                Duration.ofMinutes(minutes),
+                resources(growth == null ? null : growth.getSection("food", null), "growth.food", problems));
     }
 
     private static VillagerRole parseRole(String roleId, Section section, List<String> problems) {

@@ -7,11 +7,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -55,6 +57,7 @@ public final class Village {
     private final Map<UUID, VillagerProfile> villagers = new LinkedHashMap<>();
     private final Map<String, Integer> marketStock = new HashMap<>();
     private final Map<UUID, ReputationStanding> reputations = new HashMap<>();
+    private final SimulationCarry carry = new SimulationCarry();
 
     /**
      * @param id                 village id
@@ -338,17 +341,73 @@ public final class Village {
     }
 
     /**
-     * @return the first task that is not paused or terminal, i.e. the one the builders work on
+     * @return the first active task whose simulated progress is incomplete: the one village labour
+     *         (and resources) currently go into
      */
-    public @NotNull Optional<ConstructionTask> currentTask() {
+    public @NotNull Optional<ConstructionTask> nextToSimulate() {
         synchronized (lock) {
             for (ConstructionTask task : construction) {
-                if (!task.state().isTerminal() && task.state() != ConstructionState.PAUSED) {
+                if (isActive(task) && task.simulatedProgress() < task.totalBlocks()) {
                     return Optional.of(task);
                 }
             }
             return Optional.empty();
         }
+    }
+
+    /**
+     * @return the first active task with blocks still to place in the world: the one the in-world
+     *         builder works on (reconciling simulated progress first)
+     */
+    public @NotNull Optional<ConstructionTask> nextToPlace() {
+        synchronized (lock) {
+            for (ConstructionTask task : construction) {
+                if (isActive(task) && !task.isFullyPlaced()) {
+                    return Optional.of(task);
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Blueprint ids of the buildings the village effectively has: completed buildings, plus tasks
+     * whose simulated progress is complete (they exist "on paper" until a player comes close and
+     * the builder places them), minus buildings those tasks replace.
+     *
+     * @return one entry per effective building
+     */
+    public @NotNull List<String> effectiveBlueprints() {
+        synchronized (lock) {
+            List<String> result = new ArrayList<>();
+            Set<UUID> replaced = new HashSet<>();
+            for (ConstructionTask task : construction) {
+                if (!task.state().isTerminal() && task.simulatedProgress() == task.totalBlocks()) {
+                    result.add(task.blueprintId());
+                    if (task.replacesBuilding() != null) {
+                        replaced.add(task.replacesBuilding());
+                    }
+                }
+            }
+            for (PlacedBuilding building : buildings.values()) {
+                if (!replaced.contains(building.id())) {
+                    result.add(building.blueprintId());
+                }
+            }
+            return result;
+        }
+    }
+
+    /**
+     * @return persistent fractional progress of the background simulation; mutate only inside
+     *         {@link #withLock(Supplier)}
+     */
+    public @NotNull SimulationCarry simulationCarry() {
+        return carry;
+    }
+
+    private static boolean isActive(ConstructionTask task) {
+        return !task.state().isTerminal() && task.state() != ConstructionState.PAUSED;
     }
 
     /**

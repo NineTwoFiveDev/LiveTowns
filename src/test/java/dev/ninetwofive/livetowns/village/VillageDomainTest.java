@@ -123,7 +123,7 @@ class VillageDomainTest {
 
         ConstructionTask task = ConstructionTask.create(hall, old.origin(), BuildRotation.NONE, old.id(), T0);
         village.enqueue(task);
-        assertTrue(village.currentTask().isPresent());
+        assertTrue(village.nextToPlace().isPresent());
         assertThrows(IllegalStateException.class, () -> village.completeTask(task.id(), T0));
         village.runLocked(() -> task.advancePlaced(2));
         PlacedBuilding built = village.completeTask(task.id(), T0);

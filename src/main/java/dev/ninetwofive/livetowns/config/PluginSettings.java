@@ -155,6 +155,7 @@ public record PluginSettings(
 
     /**
      * @param enabled                 whether builders run at all
+     * @param buildSpeedPerMinute     village construction pace in blocks per minute
      * @param intervalTicks           builder cycle interval
      * @param blocksPerVillage        per-village cap per cycle
      * @param maxBlocksPerRegion      per-region-thread cap per cycle
@@ -164,7 +165,7 @@ public record PluginSettings(
      * @param effects                 whether to play placement particles and sounds
      * @param reconcileBlocksPerTick  blocks per tick when materialising simulated progress
      */
-    public record Construction(boolean enabled, int intervalTicks, int blocksPerVillage, int maxBlocksPerRegion,
+    public record Construction(boolean enabled, int buildSpeedPerMinute, int intervalTicks, int blocksPerVillage, int maxBlocksPerRegion,
                                int maxBlocksPerServer, double pauseAboveMspt, boolean requireResources,
                                boolean effects, int reconcileBlocksPerTick) {
 
@@ -390,6 +391,7 @@ public record PluginSettings(
         }
         Construction construction = new Construction(
                 in.getBoolean("construction.enabled", true),
+                in.getInt("construction.build-speed-blocks-per-minute", 60, 1, 100_000),
                 in.getInt("construction.interval-ticks", 2, 1, 200),
                 perVillage,
                 perRegion,

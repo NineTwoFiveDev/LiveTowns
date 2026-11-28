@@ -3,9 +3,9 @@
 Living, growing NPC villages for Paper, Purpur and Folia. Server-side only: vanilla Java and
 Bedrock (Geyser) clients need no mods.
 
-> Status: **Phase 2, domain models.** Scaffolding (build, config, Paper/Folia scheduler), the
-> village/culture domain model, data-driven culture loading and the spatial village index are in
-> place. Construction, simulation, storage and gameplay arrive in later phases.
+> Status: **Phase 3, construction and simulation.** Scaffolding, the domain model, culture loading,
+> the spatial index, the rate-limited block-by-block builder and the background village simulation
+> are in place. Storage, protection, GUIs, NPCs and commands arrive in later phases.
 
 ## Requirements
 
@@ -31,12 +31,14 @@ Paper.
 src/main/java/dev/ninetwofive/livetowns/
 ├── LiveTownsPlugin.java          entry point, lifecycle wiring
 ├── config/                       BoostedYAML loading, validated settings snapshot, MiniMessage messages
+├── construction/                 ConstructionManager (in-world builder) and the shared BlockBudget
 ├── culture/                      culture YAML parser, registry, block data validation
 ├── domain/                       positions, bounds, rotation, resources and the resource ledger
 │   ├── culture/                  Culture, BuildingBlueprint, VillagerRole, TradeOffer, CurrencySpec
 │   └── village/                  Village, ConstructionTask, ReputationStanding, VillagerProfile, PlacedBuilding
 ├── scheduler/                    TaskScheduler abstraction + Paper and Folia implementations
-└── village/                      VillageManager and the lock-free chunk-bucket VillageIndex
+├── simulation/                   VillageSimulation (economy maths), BuildingPlanner, VillageSimulationEngine
+└── village/                      VillageManager, VillageIndex, VillageFactory, PlayerPositionTracker
 src/main/resources/
 ├── plugin.yml                    folia-supported: true, permissions, soft-dependencies
 ├── config.yml                    gameplay, performance and storage options
@@ -52,6 +54,16 @@ src/main/resources/
 
 Unit tests cover the domain model, settings parsing, the culture parser and the spatial index without
 a server.
+
+## How villages live
+
+* **Idle** (no player within `simulation.active-radius-chunks`): every `idle-interval-seconds` an
+  async task advances the village mathematically: work cycles, population growth, planning and
+  construction labour. Nothing is placed and no chunk is loaded.
+* **Live** (a player is near): the village first catches up, then a builder on the region owning the
+  town hall places the blocks the simulation already paid for at the fast reconcile rate, and new
+  labour at `construction.build-speed-blocks-per-minute`. Placement is capped per village, per region
+  thread and server-wide, and pauses while the server (or, on Folia, the region) is lagging.
 
 ## Threading rule
 

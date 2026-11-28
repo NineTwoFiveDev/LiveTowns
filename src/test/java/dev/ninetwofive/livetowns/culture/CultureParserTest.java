@@ -70,16 +70,26 @@ class CultureParserTest {
     @Test
     void costIsDerivedFromBlocksUnlessExplicit() throws Exception {
         Culture culture = parser.parse(bundled(), "norman", new ArrayList<>());
-        BuildingBlueprint hall = culture.townHall();
-        int cobble = hall.cost().stream().filter(stack -> stack.material() == Material.COBBLESTONE)
-                .mapToInt(ResourceStack::amount).sum();
-        assertEquals(49, cobble);
-        int doors = hall.cost().stream().filter(stack -> stack.material() == Material.OAK_DOOR)
-                .mapToInt(ResourceStack::amount).sum();
-        assertEquals(1, doors, "upper door half must be free");
-
         BuildingBlueprint farm = culture.building("farm").orElseThrow();
-        assertEquals(4, farm.cost().size());
+        assertEquals(List.of(new ResourceStack(Material.OAK_LOG, 12), new ResourceStack(Material.WHEAT, 16)),
+                farm.cost());
+        assertEquals(3, culture.settlement().startingVillagers().values().stream().mapToInt(Integer::intValue).sum());
+
+        String yaml = """
+                village-names: [Alpha]
+                buildings:
+                  town_hall:
+                    category: TOWN_HALL
+                    palette:
+                      S: "minecraft:stone"
+                      D: "minecraft:oak_door[half=lower]"
+                      d: "minecraft:oak_door[half=upper]"
+                      _: "minecraft:air"
+                    layers: [["SSD_"], ["SSd_"]]
+                """;
+        BuildingBlueprint derived = parser.parse(document(yaml), "derived", new ArrayList<>()).townHall();
+        assertEquals(List.of(new ResourceStack(Material.OAK_DOOR, 1), new ResourceStack(Material.STONE, 4)),
+                derived.cost(), "air and the upper door half are free");
     }
 
     @Test

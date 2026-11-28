@@ -130,6 +130,16 @@ public final class VillageManager {
         return Optional.empty();
     }
 
+    /**
+     * @param village   the village
+     * @param newRadius proposed radius
+     * @return {@code true} if the village could grow to {@code newRadius} without overlapping another
+     *         village or exceeding nothing else; does not change anything
+     */
+    public boolean canResize(@NotNull Village village, int newRadius) {
+        return newRadius >= 1 && overlapping(village.bounds().withRadius(newRadius), village.id()).isEmpty();
+    }
+
     // ------------------------------------------------------------------ lookup
 
     /**
