@@ -245,6 +245,15 @@ public final class Village {
     }
 
     /**
+     * @return the ledger's current capacity per resource
+     */
+    public long ledgerCapacity() {
+        synchronized (lock) {
+            return ledger.capacityPerResource();
+        }
+    }
+
+    /**
      * @return immutable copy of the ledger
      */
     public @NotNull Map<Material, Long> ledgerSnapshot() {

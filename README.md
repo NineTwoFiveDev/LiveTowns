@@ -3,9 +3,9 @@
 Living, growing NPC villages for Paper, Purpur and Folia. Server-side only: vanilla Java and
 Bedrock (Geyser) clients need no mods.
 
-> Status: **Phase 3, construction and simulation.** Scaffolding, the domain model, culture loading,
-> the spatial index, the rate-limited block-by-block builder and the background village simulation
-> are in place. Storage, protection, GUIs, NPCs and commands arrive in later phases.
+> Status: **Phase 4, storage.** Scaffolding, the domain model, culture loading, the spatial index,
+> the rate-limited block-by-block builder, the background village simulation and the async
+> SQLite/MySQL/MariaDB storage are in place. Protection, GUIs, NPCs and commands arrive in later phases.
 
 ## Requirements
 
@@ -38,6 +38,7 @@ src/main/java/dev/ninetwofive/livetowns/
 │   └── village/                  Village, ConstructionTask, ReputationStanding, VillagerProfile, PlacedBuilding
 ├── scheduler/                    TaskScheduler abstraction + Paper and Folia implementations
 ├── simulation/                   VillageSimulation (economy maths), BuildingPlanner, VillageSimulationEngine
+├── storage/                      Database (HikariCP), SchemaMigrator, VillageRepository, StorageService
 └── village/                      VillageManager, VillageIndex, VillageFactory, PlayerPositionTracker
 src/main/resources/
 ├── plugin.yml                    folia-supported: true, permissions, soft-dependencies
@@ -52,8 +53,16 @@ src/main/resources/
 ./gradlew test
 ```
 
-Unit tests cover the domain model, settings parsing, the culture parser and the spatial index without
-a server.
+Unit tests cover the domain model, settings parsing, the culture parser, the spatial index, the
+simulation and storage without a server. Storage tests always run against SQLite; to also run them
+against real servers, set `host:port/database/user/password`:
+
+```bash
+LIVETOWNS_TEST_MYSQL=127.0.0.1:3306/livetowns/livetowns/secret \
+LIVETOWNS_TEST_MARIADB=127.0.0.1:3307/livetowns/livetowns/secret ./gradlew test
+```
+
+Tests use random table prefixes and drop their tables afterwards.
 
 ## How villages live
 
@@ -64,6 +73,16 @@ a server.
   town hall places the blocks the simulation already paid for at the fast reconcile rate, and new
   labour at `construction.build-speed-blocks-per-minute`. Placement is capped per village, per region
   thread and server-wide, and pauses while the server (or, on Folia, the region) is lagging.
+
+## How villages are saved
+
+* Startup loads every village before the plugin finishes enabling, so villages exist (and, from
+  Phase 5, are protected) before anyone can join.
+* Changed villages are written every `database.auto-save-interval-seconds` on a background thread,
+  new villages right after founding, and everything once more on shutdown.
+* Each village is written in one transaction, and writes run one at a time in submission order.
+* A crash loses at most the changes since the last auto-save. Blocks placed after that save are
+  placed again when the village next goes live; placing the same block twice changes nothing.
 
 ## Threading rule
 

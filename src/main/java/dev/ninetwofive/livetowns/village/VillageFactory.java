@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,6 +24,7 @@ public final class VillageFactory {
 
     private final VillageManager manager;
     private final VillageSimulation simulation;
+    private volatile Consumer<Village> foundedListener = village -> { };
 
     /**
      * Outcome of a founding attempt.
@@ -45,6 +47,16 @@ public final class VillageFactory {
     public VillageFactory(@NotNull VillageManager manager, @NotNull VillageSimulation simulation) {
         this.manager = Objects.requireNonNull(manager, "manager");
         this.simulation = Objects.requireNonNull(simulation, "simulation");
+    }
+
+    /**
+     * Sets the callback run after each successful founding, once the village is registered. The
+     * plugin uses it to save new villages straight away instead of waiting for the next auto-save.
+     *
+     * @param listener the callback; must not block
+     */
+    public void onFounded(@NotNull Consumer<Village> listener) {
+        this.foundedListener = Objects.requireNonNull(listener, "listener");
     }
 
     /**
@@ -92,6 +104,7 @@ public final class VillageFactory {
         } catch (IllegalArgumentException race) {
             return new Result(new FoundingCheck(FoundingCheck.Result.NAME_TAKEN, null), null);
         }
+        foundedListener.accept(village);
         return new Result(FoundingCheck.ALLOWED, village);
     }
 

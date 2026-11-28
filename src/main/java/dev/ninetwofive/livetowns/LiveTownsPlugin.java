@@ -11,6 +11,8 @@ import dev.ninetwofive.livetowns.scheduler.TaskScheduler;
 import dev.ninetwofive.livetowns.scheduler.TaskSchedulers;
 import dev.ninetwofive.livetowns.simulation.VillageSimulation;
 import dev.ninetwofive.livetowns.simulation.VillageSimulationEngine;
+import dev.ninetwofive.livetowns.storage.StorageException;
+import dev.ninetwofive.livetowns.storage.StorageService;
 import dev.ninetwofive.livetowns.village.PlayerPositionTracker;
 import dev.ninetwofive.livetowns.village.VillageFactory;
 import dev.ninetwofive.livetowns.village.VillageManager;
@@ -23,8 +25,9 @@ import org.jetbrains.annotations.NotNull;
  * LiveTowns entry point.
  *
  * <p>Wires up, in dependency order: the platform-aware {@link TaskScheduler}, the configuration
- * layer, the culture registry, the village manager, the player position tracker, the in-world
- * {@link ConstructionManager} and the {@link VillageSimulationEngine}. Later phases register their managers here and
+ * layer, the culture registry, the village manager, the database ({@link StorageService}, which
+ * loads every saved village before anything else can touch them), the player position tracker, the
+ * in-world {@link ConstructionManager} and the {@link VillageSimulationEngine}. Later phases register their managers here and
  * tear them down in reverse order in {@link #onDisable()}.</p>
  */
 public final class LiveTownsPlugin extends JavaPlugin {
@@ -37,6 +40,7 @@ public final class LiveTownsPlugin extends JavaPlugin {
     private PlayerPositionTracker playerTracker;
     private ConstructionManager constructionManager;
     private VillageSimulationEngine simulationEngine;
+    private StorageService storage;
 
     @Override
     public void onEnable() {
@@ -59,8 +63,25 @@ public final class LiveTownsPlugin extends JavaPlugin {
         }
 
         Clock clock = Clock.systemUTC();
+        try {
+            storage = StorageService.open(scheduler, configManager, villageManager, getDataFolder().toPath(), clock,
+                    getLogger());
+            storage.loadInto();
+        } catch (StorageException exception) {
+            getLogger().log(Level.SEVERE, "Could not open the database; LiveTowns will be disabled. "
+                    + "Check the database section of config.yml.", exception);
+            // Unregister first so nothing half-loaded is written back.
+            villageManager.clear();
+            if (storage != null) {
+                storage.shutdown();
+                storage = null;
+            }
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         VillageSimulation simulation = new VillageSimulation();
         villageFactory = new VillageFactory(villageManager, simulation);
+        villageFactory.onFounded(storage::save);
         playerTracker = new PlayerPositionTracker(scheduler);
         getServer().getPluginManager().registerEvents(playerTracker, this);
         playerTracker.trackOnline(getServer());
@@ -69,6 +90,7 @@ public final class LiveTownsPlugin extends JavaPlugin {
         simulationEngine = new VillageSimulationEngine(scheduler, configManager, cultureRegistry, villageManager,
                 simulation, constructionManager, playerTracker, clock, getLogger());
         simulationEngine.start();
+        storage.start();
 
         getLogger().info("LiveTowns " + getPluginMeta().getVersion() + " enabled on "
                 + getServer().getName() + " " + getServer().getMinecraftVersion()
@@ -85,6 +107,10 @@ public final class LiveTownsPlugin extends JavaPlugin {
         }
         if (playerTracker != null) {
             playerTracker.shutdown();
+        }
+        if (storage != null) {
+            // After the engine has stopped, so the final save holds every village's final state.
+            storage.shutdown();
         }
         if (villageManager != null) {
             villageManager.clear();
@@ -107,6 +133,9 @@ public final class LiveTownsPlugin extends JavaPlugin {
         cultureRegistry().load(configManager.settings());
         if (simulationEngine != null) {
             simulationEngine.reload();
+        }
+        if (storage != null) {
+            storage.reload();
         }
         return result;
     }
@@ -158,6 +187,13 @@ public final class LiveTownsPlugin extends JavaPlugin {
      */
     public @NotNull VillageSimulationEngine simulationEngine() {
         return requireEnabled(simulationEngine);
+    }
+
+    /**
+     * @return the database: loading, auto-save, saving and deleting villages
+     */
+    public @NotNull StorageService storage() {
+        return requireEnabled(storage);
     }
 
     /**

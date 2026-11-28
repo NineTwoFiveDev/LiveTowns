@@ -18,6 +18,8 @@ general:
 
 database:
   # SQLITE (zero setup, single server) or MYSQL / MARIADB (shared or networked servers).
+  # Both MySQL 8+ and MariaDB 10.5+ use the driver bundled in the plugin; nothing else to install.
+  # Changing anything in this section except auto-save-interval-seconds needs a server restart.
   type: SQLITE
   # Prefix applied to every table name, so several servers can share one database.
   table-prefix: "livetowns_"
@@ -30,6 +32,8 @@ database:
     database: "livetowns"
     username: "livetowns"
     password: ""
+    # true encrypts the connection (the server certificate is not verified, so self-signed
+    # certificates from hosting panels work).
     use-ssl: false
   pool:
     maximum-pool-size: 8

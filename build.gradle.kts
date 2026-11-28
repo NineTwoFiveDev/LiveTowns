@@ -39,6 +39,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    testImplementation("org.xerial:sqlite-jdbc:3.54.1.0")
 
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.11") {
         exclude(group = "com.github.waffle")
@@ -55,6 +56,11 @@ tasks {
 
     test {
         useJUnitPlatform()
+        // Optional real-server database tests: host:port/database/user/password.
+        for (name in listOf("LIVETOWNS_TEST_MYSQL", "LIVETOWNS_TEST_MARIADB")) {
+            providers.environmentVariable(name).orNull?.let { environment(name, it) }
+            inputs.property(name, providers.environmentVariable(name).orElse(""))
+        }
     }
 
     withType<Javadoc>().configureEach {
