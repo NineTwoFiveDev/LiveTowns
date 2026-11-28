@@ -1,0 +1,161 @@
+# ---------------------------------------------------------------------------------------------
+#  LiveTowns - living villages & NPC civilisations
+#
+#  This file is updated automatically when the plugin updates: new options are added with their
+#  comments and your values are kept. Run "/villageadmin reload" after editing.
+#  Text shown to players lives in messages.yml (MiniMessage format).
+# ---------------------------------------------------------------------------------------------
+
+# Schema version used for automatic migration. Do not change.
+config-version: 1
+
+general:
+  # Logs extra diagnostics (scheduler timings, simulation steps, builder throughput).
+  debug: false
+  # Worlds where villages can never be founded or simulated.
+  disabled-worlds:
+    - world_the_end
+
+database:
+  # SQLITE (zero setup, single server) or MYSQL / MARIADB (shared or networked servers).
+  type: SQLITE
+  # Prefix applied to every table name, so several servers can share one database.
+  table-prefix: "livetowns_"
+  sqlite:
+    # Relative to the plugin folder.
+    file: "data/livetowns.db"
+  mysql:
+    host: "localhost"
+    port: 3306
+    database: "livetowns"
+    username: "livetowns"
+    password: ""
+    use-ssl: false
+  pool:
+    maximum-pool-size: 8
+    minimum-idle: 2
+    connection-timeout-ms: 10000
+    idle-timeout-ms: 600000
+    max-lifetime-ms: 1800000
+  # Dirty villages are written to the database at this interval. Everything is also saved on shutdown.
+  auto-save-interval-seconds: 300
+
+villages:
+  # Hard cap on villages per world (0 = unlimited).
+  max-per-world: 32
+  # Minimum distance in blocks between two village centres.
+  min-distance-between: 256
+  # Protected radius (blocks) around the town hall for a newly founded village.
+  default-radius: 64
+  # Upper bound for the radius a village can grow to as it upgrades.
+  max-radius: 160
+  # Maximum villagers per village, across all cultures.
+  max-population: 40
+
+simulation:
+  # A village "lives" (ticks in the world, renders NPCs, builds block-by-block) while a player is
+  # within this many chunks of its centre. Further away it is simulated mathematically only.
+  active-radius-chunks: 8
+  # How often live villages run their production/needs tick.
+  active-tick-interval-ticks: 20
+  # How often idle (unloaded / far away) villages are advanced by the background simulation.
+  # Chunks are never loaded for this.
+  idle-interval-seconds: 60
+  # Maximum offline time a village catches up when it becomes active again. Longer absences are
+  # capped so a village never jumps a whole era after a server was down for weeks.
+  max-catch-up-hours: 72
+  # Production multiplier applied to idle villages (1.0 = same pace as when players are watching).
+  idle-production-multiplier: 1.0
+
+construction:
+  enabled: true
+  # Builder cycle interval. Each cycle places up to "blocks-per-village" blocks for every village
+  # under construction, subject to the caps below.
+  interval-ticks: 2
+  blocks-per-village: 4
+  # Cap across all villages owned by one region thread (on Paper: the whole server) per cycle.
+  max-blocks-per-region: 48
+  # Absolute server-wide cap per cycle.
+  max-blocks-per-server: 256
+  # Pause all construction while the server's average tick time exceeds this many milliseconds.
+  # 50 ms = 20 TPS. Set to 0 to disable.
+  pause-above-mspt: 45.0
+  # Village must hold the resources in its town hall ledger before a block is placed.
+  require-resources: true
+  # Particles and sounds for placed blocks (only visible to nearby players).
+  effects: true
+  # Blocks placed per tick when an idle village becomes active and its simulated progress has to be
+  # written into the world.
+  reconcile-blocks-per-tick: 64
+
+protection:
+  enabled: true
+  block-break: true
+  block-place: true
+  containers: true
+  doors-and-switches: true
+  explosions: true
+  fire-spread: true
+  mob-griefing: true
+  # Reputation tier required before a player may build inside a village.
+  build-min-tier: HONORED
+  entry-notifications:
+    enabled: true
+    # TITLE, ACTION_BAR, CHAT or NONE.
+    display: TITLE
+    # Minimum seconds between notifications for the same player and village.
+    cooldown-seconds: 10
+    fade-in-ticks: 10
+    stay-ticks: 50
+    fade-out-ticks: 15
+
+npcs:
+  enabled: true
+  # Packet NPCs are only sent to players within this distance.
+  render-distance: 48
+  # Hard cap per player; the closest NPCs win.
+  max-visible-per-player: 40
+  # How often NPC visibility and movement packets are refreshed.
+  update-interval-ticks: 4
+  look-at-players: true
+
+reputation:
+  min: -1000
+  max: 1000
+  # Starting reputation with a village a player has never met.
+  default: 0
+  # Points per real-time day that reputation drifts back towards the default.
+  decay-per-day: 5
+  # Tier id -> minimum reputation. Tiers are sorted by threshold; add, remove or rename freely.
+  # Display names live in messages.yml under "reputation.tiers.<id>".
+  tiers:
+    HOSTILE: -1000
+    UNFRIENDLY: -300
+    NEUTRAL: -50
+    FRIENDLY: 150
+    TRUSTED: 450
+    HONORED: 800
+
+trading:
+  enabled: true
+  # Minimum tier a player needs before villagers will trade.
+  min-tier: UNFRIENDLY
+  # How often villagers restock towards their culture's base stock.
+  restock-interval-minutes: 20
+  # How strongly supply and demand move prices (0 = fixed prices).
+  price-elasticity: 0.15
+  # Prices never leave this band around the base price.
+  min-price-multiplier: 0.5
+  max-price-multiplier: 3.0
+  # Tier id -> price multiplier for buying from villagers (selling uses the inverse).
+  tier-price-modifiers:
+    UNFRIENDLY: 1.25
+    NEUTRAL: 1.0
+    FRIENDLY: 0.95
+    TRUSTED: 0.9
+    HONORED: 0.8
+
+hooks:
+  vault: true
+  placeholderapi: true
+  worldedit: true

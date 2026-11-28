@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------------------------
+#  LiveTowns messages - MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+#
+#  Every message can use <prefix>. Placeholders are listed above each message.
+#  Set a message to "" to disable it. Missing messages are re-added automatically on update.
+# ---------------------------------------------------------------------------------------------
+
+# Schema version used for automatic migration. Do not change.
+config-version: 1
+
+prefix: "<gradient:#d4a017:#8b5a2b><bold>LiveTowns</bold></gradient> <dark_gray>»</dark_gray> "
+
+general:
+  no-permission: "<prefix><red>You don't have permission to do that."
+  player-only: "<prefix><red>Only players can use this command."
+  # <version> <platform>
+  plugin-info: "<prefix><gray>LiveTowns <white><version></white> running on <white><platform></white>."
+  # <duration> (milliseconds)
+  reload-success: "<prefix><green>Configuration reloaded in <white><duration>ms</white>."
+  # <warnings>
+  reload-warnings: "<prefix><yellow><warnings> configuration problem(s) were fixed with defaults. See the console for details."
+  reload-failed: "<prefix><red>Reload failed, the previous configuration is still active. See the console for details."
+
+village:
+  # <village> <culture> <tier> (your reputation tier there)
+  entered:
+    title: "<gold><village>"
+    subtitle: "<gray>A <culture> village <dark_gray>·</dark_gray> <tier>"
+    action-bar: "<gray>Entering <gold><village></gold> <dark_gray>(<culture>)</dark_gray>"
+    chat: "<prefix><gray>You are entering <gold><village></gold> <dark_gray>(<culture>)</dark_gray>."
+  # <village> <culture>
+  left:
+    title: ""
+    subtitle: "<gray>Leaving <gold><village>"
+    action-bar: "<gray>Leaving <gold><village>"
+    chat: "<prefix><gray>You have left <gold><village></gold>."
+
+protection:
+  # <village>
+  cannot-break: "<prefix><red>The people of <gold><village></gold> won't let you break that."
+  cannot-place: "<prefix><red>The people of <gold><village></gold> won't let you build here."
+  cannot-open-container: "<prefix><red>That chest belongs to <gold><village></gold>."
+  cannot-use: "<prefix><red>You can't use that in <gold><village></gold>."
+
+reputation:
+  # <village> <amount> (signed) <reputation> (new total) <tier>
+  changed: "<prefix><gray>Reputation with <gold><village></gold>: <amount> <dark_gray>(<reputation>, <tier>)</dark_gray>"
+  # <village> <tier>
+  tier-up: "<prefix><green>The people of <gold><village></gold> now see you as <tier>!"
+  tier-down: "<prefix><red>The people of <gold><village></gold> now see you as <tier>."
+  # <village> <reputation> <tier>
+  status: "<prefix><gray>Your standing with <gold><village></gold>: <white><reputation></white> (<tier>)"
+  # Display names for the tier ids in config.yml "reputation.tiers". Unlisted ids use the id itself.
+  tiers:
+    HOSTILE: "<dark_red>Hostile</dark_red>"
+    UNFRIENDLY: "<red>Unfriendly</red>"
+    NEUTRAL: "<gray>Neutral</gray>"
+    FRIENDLY: "<green>Friendly</green>"
+    TRUSTED: "<aqua>Trusted</aqua>"
+    HONORED: "<gold>Honored</gold>"
+
+trade:
+  # <village> <tier> (required tier)
+  not-enough-reputation: "<prefix><red><village> only trades with travellers who are at least <tier>."
+  disabled: "<prefix><red>Trading is currently disabled."
+  # <amount> <item> <price>
+  purchased: "<prefix><green>Bought <white><amount>x <item></white> for <gold><price></gold>."
+  sold: "<prefix><green>Sold <white><amount>x <item></white> for <gold><price></gold>."
+  insufficient-funds: "<prefix><red>You can't afford that (<gold><price></gold>)."
+  out-of-stock: "<prefix><red>The villagers have run out of <white><item></white>. Come back later."
+
+construction:
+  # <village> <building>
+  started: "<prefix><gray><gold><village></gold> has started building a <white><building></white>."
+  completed: "<prefix><green><gold><village></gold> has finished its <white><building></white>!"
+  # <mspt>
+  paused-lag: "<prefix><yellow>Village construction paused: server tick time is <mspt>ms."
+  resumed: "<prefix><green>Village construction resumed."
