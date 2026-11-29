@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 public final class Messages {
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+    private static final java.util.regex.Pattern LINE_BREAK = java.util.regex.Pattern.compile("<newline>|<br>");
 
     private final Map<MessageKey, String> raw;
     private final Map<String, String> tierNames;
@@ -97,6 +98,26 @@ public final class Messages {
                 ? prefixResolver
                 : TagResolver.builder().resolver(prefixResolver).resolvers(placeholders).build();
         return MINI_MESSAGE.deserialize(miniMessage, resolver);
+    }
+
+    /**
+     * Renders a message as separate lines, for item lore. Lines are separated by {@code <newline>}
+     * or {@code <br>} in the raw text. A disabled message yields no lines.
+     *
+     * @param key          the message
+     * @param placeholders message-specific placeholders
+     * @return one component per line
+     */
+    public @NotNull java.util.List<Component> renderLines(@NotNull MessageKey key, @NotNull TagResolver... placeholders) {
+        String text = raw(key);
+        if (text.isEmpty()) {
+            return java.util.List.of();
+        }
+        java.util.List<Component> lines = new java.util.ArrayList<>();
+        for (String line : LINE_BREAK.split(text, -1)) {
+            lines.add(deserialize(line, placeholders));
+        }
+        return lines;
     }
 
     /**

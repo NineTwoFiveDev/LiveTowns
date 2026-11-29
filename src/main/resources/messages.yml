@@ -68,6 +68,12 @@ trade:
   sold: "<prefix><green>Sold <white><amount>x <item></white> for <gold><price></gold>."
   insufficient-funds: "<prefix><red>You can't afford that (<gold><price></gold>)."
   out-of-stock: "<prefix><red>The villagers have run out of <white><item></white>. Come back later."
+  # <village> <item>
+  no-demand: "<prefix><red><village> doesn't need any more <white><item></white> right now."
+  # <amount> <item>
+  missing-items: "<prefix><red>You need <white><amount>x <item></white> to sell."
+  inventory-full: "<prefix><red>Make some room in your inventory first."
+  failed: "<prefix><red>That trade didn't go through. Nothing was taken."
 
 construction:
   # <village> <building>
@@ -76,3 +82,149 @@ construction:
   # <mspt>
   paused-lag: "<prefix><yellow>Village construction paused: server tick time is <mspt>ms."
   resumed: "<prefix><green>Village construction resumed."
+
+# Inventory menus. Lines marked "lore" may span several lines: separate them with <newline>.
+gui:
+  previous-page: "<yellow>« Previous page"
+  next-page: "<yellow>Next page »"
+  close: "<red>Close"
+  back: "<yellow>« Back"
+  # Progress bars are 10 characters of these two symbols.
+  progress-bar:
+    filled: "<green>■"
+    empty: "<dark_gray>■"
+  trade:
+    # <village>
+    title: "<dark_gray>Market of <village>"
+    header:
+      name: "<gold><village>"
+      # <reputation> <tier>
+      lore: "<gray>Your standing: <tier> <dark_gray>(<reputation>)"
+    offer:
+      # <amount> <item>
+      name: "<white><amount>x <item>"
+      # <price>
+      buy-price: "<gray>Price: <gold><price>"
+      sell-price: "<gray>They pay: <gold><price>"
+      # <stock>
+      stock: "<gray>In stock: <white><stock>"
+      demand: "<gray>Still wanted: <white><stock>"
+      sold-out: "<red>Sold out, come back later"
+      # <tier>
+      locked: "<red>Requires <tier>"
+      click-buy: "<yellow>Click to buy <dark_gray>·</dark_gray> Shift-click to buy 5"
+      click-sell: "<yellow>Click to sell <dark_gray>·</dark_gray> Shift-click to sell 5"
+    empty:
+      name: "<gray>Nothing for sale"
+      lore: "<dark_gray>This village has nobody trading yet."
+  info:
+    # <village>
+    title: "<dark_gray><village>"
+    overview:
+      name: "<gold><village>"
+      # <culture> <population> <housing> <radius> <age> (days since founding)
+      lore: "<gray>A <culture> village<newline><gray>Villagers: <white><population></white>/<white><housing></white><newline><gray>Radius: <white><radius></white> blocks<newline><gray>Founded <white><age></white> day(s) ago"
+    reputation:
+      name: "<aqua>Your standing"
+      # <reputation> <tier>
+      lore: "<gray><tier> <dark_gray>(<reputation>)"
+    buildings:
+      # <count>
+      name: "<yellow>Buildings <dark_gray>(<count>)"
+      # <building> <count>
+      line: "<gray>• <white><building></white> <dark_gray>x<count>"
+      none: "<dark_gray>No buildings yet"
+    construction:
+      name: "<yellow>Under construction"
+      # <building> <bar> <percent> <placed> <total>
+      line: "<white><building><newline><bar> <gray><percent>%"
+      none: "<dark_gray>Nothing is being built"
+    villagers:
+      # <count>
+      name: "<yellow>Villagers <dark_gray>(<count>)"
+      # <role> <count>
+      line: "<gray>• <white><role></white> <dark_gray>x<count>"
+    storage:
+      name: "<yellow>Storage"
+      # <item> <amount>
+      line: "<gray>• <white><item></white> <dark_gray><amount>"
+      none: "<dark_gray>The stores are empty"
+      # <count>
+      more: "<dark_gray>…and <count> more"
+    market:
+      name: "<green>Visit the market"
+      lore: "<gray>Buy and sell with the villagers"
+
+# Villager NPCs.
+npc:
+  # Name tag. <name> <role> <village>
+  name: "<white><name></white> <gray>(<role>)"
+
+# Commands. /village is for players, /villageadmin (alias /va) for admins.
+command:
+  # Lines separated by <newline>.
+  help-player: "<prefix><gold>Village commands<newline><yellow>/village</yellow> <gray>- the village you are in<newline><yellow>/village info [village]</yellow> <gray>- open a village's overview<newline><yellow>/village market</yellow> <gray>- trade with the village you are in<newline><yellow>/village reputation [village]</yellow> <gray>- your standing<newline><yellow>/village list [page]</yellow> <gray>- every village"
+  help-admin: "<prefix><gold>Admin commands<newline><yellow>/va found <culture> [name]</yellow> <gray>- found a village here<newline><yellow>/va delete <village> [confirm]</yellow><newline><yellow>/va rename <village> <name></yellow><newline><yellow>/va resize <village> <radius> [force]</yellow><newline><yellow>/va tp <village></yellow><newline><yellow>/va construction <village> [pause|resume]</yellow><newline><yellow>/va reputation <village> <player> <set|add> <amount></yellow><newline><yellow>/va save</yellow> <gray>·</gray> <yellow>/va reload</yellow> <gray>·</gray> <yellow>/va version</yellow>"
+  not-in-village: "<prefix><red>You are not in a village."
+  # <village> <distance>
+  nearest: "<prefix><gray>The nearest village is <gold><village></gold>, <white><distance></white> blocks away."
+  # <name>
+  unknown-village: "<prefix><red>There is no village called <white><name></white>."
+  # <name>
+  unknown-player: "<prefix><red>No player called <white><name></white> has played here."
+  list:
+    # <count> <page> <pages>
+    header: "<prefix><gray>Villages <dark_gray>(<count>)</dark_gray> <dark_gray>page <page>/<pages></dark_gray>"
+    # <village> <culture> <population> <world> <x> <z>
+    line: "<gray>• <gold><village></gold> <dark_gray>- <culture>, <population> villagers, <world> <x> <z>"
+    none: "<prefix><gray>There are no villages yet."
+  reputation:
+    none: "<prefix><gray>You haven't met any villages yet."
+    # <village> <player> <reputation> <tier>
+    set: "<prefix><green><player></green><gray>'s standing with <gold><village></gold> is now <white><reputation></white> (<tier>)."
+  found:
+    # <village> <culture> <radius>
+    success: "<prefix><green>Founded <gold><village></gold>, a <culture> village with a radius of <radius> blocks."
+    # <culture> <cultures>
+    unknown-culture: "<prefix><red>Unknown culture <white><culture></white>. Available: <cultures>"
+    world-disabled: "<prefix><red>Villages are disabled in this world."
+    world-limit: "<prefix><red>This world already has as many villages as it may have."
+    # <village>
+    too-close: "<prefix><red>Too close to <gold><village></gold>."
+    overlaps: "<prefix><red>That would overlap <gold><village></gold>."
+    # <name>
+    name-taken: "<prefix><red>A village called <white><name></white> already exists."
+  delete:
+    # <village>
+    confirm: "<prefix><yellow>This permanently deletes <gold><village></gold> and everything it owns. Its buildings stay in the world. Add <white>confirm</white> to the command to go ahead."
+    success: "<prefix><green>Deleted <gold><village></gold>."
+    failed: "<prefix><red><gold><village></gold> was removed from the server but could not be deleted from the database. See the console."
+  rename:
+    # <old> <village>
+    success: "<prefix><green>Renamed <gold><old></gold> to <gold><village></gold>."
+    # <name>
+    invalid: "<prefix><red>Village names must be 1 to 32 characters."
+  resize:
+    # <village> <radius>
+    success: "<prefix><green><gold><village></gold> now has a radius of <radius> blocks."
+    # <village> <radius> <min> <max>
+    out-of-range: "<prefix><red>The radius must be between <min> and <max>."
+    # <village> <radius> <other>
+    overlaps: "<prefix><red><gold><village></gold> can't reach a radius of <radius>: it would overlap <gold><other></gold>. Add <white>force</white> to do it anyway."
+  # <village>
+  teleported: "<prefix><gray>Teleported to <gold><village></gold>."
+  construction:
+    # <village> <state> <count>
+    header: "<prefix><gray>Construction in <gold><village></gold>: <state> <dark_gray>(<count> queued)"
+    running: "<green>running"
+    paused-state: "<red>paused"
+    # <building> <placed> <simulated> <total>
+    line: "<gray>• <white><building></white> <dark_gray><simulated>/<total> paid, <placed>/<total> placed"
+    # <village>
+    paused: "<prefix><yellow>Construction in <gold><village></gold> is paused."
+    resumed: "<prefix><green>Construction in <gold><village></gold> resumed."
+  save:
+    started: "<prefix><gray>Saving villages…"
+    # <count> <duration>
+    done: "<prefix><green>Saved <count> village(s) in <duration>ms."
+    failed: "<prefix><red>Saving failed. See the console."

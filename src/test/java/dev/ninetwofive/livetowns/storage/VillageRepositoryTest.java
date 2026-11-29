@@ -279,6 +279,35 @@ class VillageRepositoryTest {
         assertTrue(refused.getMessage().contains("downgrading"), refused.getMessage());
     }
 
+    @ParameterizedTest
+    @MethodSource("backends")
+    void aVersion1DatabaseIsUpgradedInPlace(String backend) throws Exception {
+        String prefix = "t" + UUID.randomUUID().toString().replace("-", "").substring(0, 10) + "_";
+        prefixes.add(prefix);
+        Database database = openUnmigrated(backend, prefix);
+        Schema schema = database.schema();
+        try (Connection connection = database.connection()) {
+            for (String sql : database.dialect().createTable(schema.metaTable())) {
+                connection.createStatement().execute(sql);
+            }
+            SchemaMigrator.MIGRATIONS.getFirst().step().apply(connection, database.dialect(), schema);
+        }
+        execute(database, "INSERT INTO " + schema.meta() + " (meta_key, meta_value) VALUES ('"
+                + SchemaMigrator.VERSION_KEY + "', '1')");
+        execute(database, "INSERT INTO " + schema.villages() + " (id, name, culture, world, center_x, center_y, "
+                + "center_z, radius, founded_at, last_simulated, ledger_capacity, carry_construction, carry_growth, "
+                + "saved_at) VALUES ('" + UUID.randomUUID() + "', 'Old Town', 'norman', '" + WORLD
+                + "', 0, 64, 0, 48, 0, 0, 256, 0, 0, 0)");
+
+        assertEquals(1, new SchemaMigrator(database, LOGGER).migrate());
+        // Running it again changes nothing.
+        assertEquals(SchemaMigrator.latestVersion(), new SchemaMigrator(database, LOGGER).migrate());
+        VillageRepository.LoadResult loaded = repository(database).loadAll().get(10, TimeUnit.SECONDS);
+        assertEquals(1, loaded.villages().size(), loaded.problems()::toString);
+        assertEquals(0L, loaded.villages().getFirst().carryRestock());
+        assertFalse(loaded.villages().getFirst().constructionPaused());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private Database open(String backend) throws Exception {
@@ -304,6 +333,13 @@ class VillageRepositoryTest {
         opened.add(database);
         new SchemaMigrator(database, LOGGER).migrate();
         return database;
+    }
+
+    private Database openUnmigrated(String backend, String prefix) throws Exception {
+        Database migrated = open(backend, prefix);
+        // open() migrates; start again from an empty schema for this prefix.
+        dropTables(migrated);
+        return migrated;
     }
 
     private SqlVillageRepository repository(Database database) {
@@ -333,6 +369,7 @@ class VillageRepositoryTest {
         });
         village.setStock("bread", 12);
         village.setStock("tools", 0);
+        village.setConstructionPaused(true);
         village.adjustReputation(UUID.randomUUID(), 40, settings.reputation(), T0.plus(Duration.ofHours(1)));
         village.adjustReputation(UUID.randomUUID(), -25, settings.reputation(), T0.plus(Duration.ofMinutes(30)));
         village.rename("Bayeux-sur-Mer «test» ü");
@@ -371,6 +408,7 @@ class VillageRepositoryTest {
                     .append(s.lastSimulated().toEpochMilli()).append('|').append(s.ledgerCapacity()).append('|')
                     .append(new java.util.TreeMap<>(s.resources())).append('|')
                     .append(s.carryConstruction()).append('|').append(s.carryGrowth()).append('|')
+                    .append(s.carryRestock()).append('|').append(s.constructionPaused()).append('|')
                     .append(new java.util.TreeMap<>(s.roleCarry())).append('|')
                     .append(new java.util.TreeMap<>(s.stock())).append('\n');
             s.buildings().forEach(b -> out.append(ids ? b.id() : "").append(' ').append(b.blueprintId()).append(' ')

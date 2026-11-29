@@ -49,6 +49,7 @@ public final class Village {
     private volatile String name;
     private volatile VillageBounds bounds;
     private volatile VillageActivity activity = VillageActivity.IDLE;
+    private volatile boolean constructionPaused;
 
     private Instant lastSimulated;
     private final ResourceLedger ledger;
@@ -195,6 +196,28 @@ public final class Village {
      */
     public void setActivity(@NotNull VillageActivity newActivity) {
         this.activity = Objects.requireNonNull(newActivity, "newActivity");
+    }
+
+    /**
+     * @return whether an admin paused construction: nothing is planned, simulated or placed
+     */
+    public boolean constructionPaused() {
+        return constructionPaused;
+    }
+
+    /**
+     * Pauses or resumes construction. Marks the village dirty when the value changes.
+     *
+     * @param paused the new state
+     * @return whether the state changed
+     */
+    public boolean setConstructionPaused(boolean paused) {
+        if (constructionPaused == paused) {
+            return false;
+        }
+        constructionPaused = paused;
+        markDirty();
+        return true;
     }
 
     /** @return time up to which the village has been simulated */

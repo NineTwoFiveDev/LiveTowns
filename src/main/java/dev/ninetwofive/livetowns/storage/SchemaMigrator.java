@@ -8,7 +8,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.BiFunction;
 import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,25 +28,43 @@ public final class SchemaMigrator {
     public static final String VERSION_KEY = "schema_version";
 
     /**
+     * The work of one migration.
+     */
+    @FunctionalInterface
+    public interface Step {
+        /**
+         * @param connection open connection
+         * @param dialect    SQL dialect
+         * @param schema     table names
+         * @throws SQLException if a statement fails
+         */
+        void apply(@NotNull Connection connection, @NotNull SqlDialect dialect, @NotNull Schema schema)
+                throws SQLException;
+    }
+
+    /**
      * One schema step.
      *
      * @param version     version reached after this step
      * @param description short summary for the log
-     * @param statements  SQL to run, given the dialect and table names
+     * @param step        the work; must be safe to run again
      */
-    public record Migration(int version, @NotNull String description,
-                            @NotNull BiFunction<SqlDialect, Schema, List<String>> statements) {
+    public record Migration(int version, @NotNull String description, @NotNull Step step) {
     }
 
     /** Every migration, oldest first. */
     public static final List<Migration> MIGRATIONS = List.of(
-            new Migration(1, "create village tables", (dialect, schema) -> {
+            new Migration(1, "create village tables", (connection, dialect, schema) -> {
                 List<String> sql = new ArrayList<>();
                 for (Schema.Table table : schema.version1Tables()) {
                     sql.addAll(dialect.createTable(table));
                 }
-                return sql;
-            }));
+                execute(connection, sql);
+            }),
+            new Migration(2, "add market restock progress", (connection, dialect, schema) ->
+                    addColumnIfMissing(connection, schema.villages(), "carry_restock", "BIGINT NOT NULL DEFAULT 0")),
+            new Migration(3, "add construction pause flag", (connection, dialect, schema) ->
+                    addColumnIfMissing(connection, schema.villages(), "construction_paused", "INT NOT NULL DEFAULT 0")));
 
     /** @return the version this build writes */
     public static int latestVersion() {
@@ -89,7 +106,7 @@ public final class SchemaMigrator {
                 }
                 logger.info("Updating the database to schema version " + migration.version() + ": "
                         + migration.description());
-                execute(connection, migration.statements().apply(database.dialect(), schema));
+                migration.step().apply(connection, database.dialect(), schema);
                 writeVersion(connection, schema, migration.version());
             }
             return current;
@@ -104,6 +121,23 @@ public final class SchemaMigrator {
                 statement.execute(sql);
             }
         }
+    }
+
+    /**
+     * Adds a column unless it already exists (so the step can run again after a partial failure).
+     */
+    static void addColumnIfMissing(Connection connection, String table, String column, String definition)
+            throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT * FROM " + table + " WHERE 1 = 0")) {
+            java.sql.ResultSetMetaData meta = rows.getMetaData();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                if (meta.getColumnName(i).equalsIgnoreCase(column)) {
+                    return;
+                }
+            }
+        }
+        execute(connection, List.of("ALTER TABLE " + table + " ADD COLUMN " + column + ' ' + definition));
     }
 
     private static int readVersion(Connection connection, Schema schema) throws SQLException {

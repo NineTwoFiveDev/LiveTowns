@@ -198,12 +198,13 @@ public record PluginSettings(
      * @param explosions       protect against explosions
      * @param fireSpread       protect against fire spread and burning
      * @param mobGriefing      protect against mob block changes
+     * @param borderCrossing   stop liquids, pistons and dispensers outside a village from changing it
      * @param buildMinTier     tier id needed to build inside a village
      * @param entry            entry/exit notification options
      */
     public record Protection(boolean enabled, boolean blockBreak, boolean blockPlace, boolean containers,
                              boolean doorsAndSwitches, boolean explosions, boolean fireSpread, boolean mobGriefing,
-                             @NotNull String buildMinTier, @NotNull EntryNotifications entry) {
+                             boolean borderCrossing, @NotNull String buildMinTier, @NotNull EntryNotifications entry) {
     }
 
     /**
@@ -223,10 +224,13 @@ public record PluginSettings(
      * @param renderDistance      maximum distance in blocks
      * @param maxVisiblePerPlayer per-player cap
      * @param updateIntervalTicks refresh interval
-     * @param lookAtPlayers       whether idle NPCs turn their heads towards nearby players
+     * @param lookAtPlayers       whether NPCs turn their heads towards nearby players
+     * @param lookDistance        how close, in blocks, a player must be for an NPC to look at them
+     * @param alwaysShowNames     show name tags at all times rather than only when looked at
+     * @param interactDistance    how close, in blocks, a player must be to use an NPC
      */
     public record Npcs(boolean enabled, int renderDistance, int maxVisiblePerPlayer, int updateIntervalTicks,
-                       boolean lookAtPlayers) {
+                       boolean lookAtPlayers, int lookDistance, boolean alwaysShowNames, int interactDistance) {
     }
 
     /**
@@ -312,10 +316,11 @@ public record PluginSettings(
      * @param minPriceMultiplier lower price bound relative to base
      * @param maxPriceMultiplier upper price bound relative to base
      * @param tierPriceModifiers tier id to buy-price multiplier
+     * @param reputationPerTrade reputation gained with the village per completed trade
      */
     public record Trading(boolean enabled, @NotNull String minTier, @NotNull Duration restockInterval,
                           double priceElasticity, double minPriceMultiplier, double maxPriceMultiplier,
-                          @NotNull Map<String, Double> tierPriceModifiers) {
+                          @NotNull Map<String, Double> tierPriceModifiers, int reputationPerTrade) {
 
         /** Canonical constructor; defensively copies. */
         public Trading {
@@ -412,6 +417,7 @@ public record PluginSettings(
                 in.getBoolean("protection.explosions", true),
                 in.getBoolean("protection.fire-spread", true),
                 in.getBoolean("protection.mob-griefing", true),
+                in.getBoolean("protection.border-crossing", true),
                 tierRef(in, reputation, "protection.build-min-tier", "HONORED", true),
                 new EntryNotifications(
                         in.getBoolean("protection.entry-notifications.enabled", true),
@@ -427,7 +433,10 @@ public record PluginSettings(
                 in.getInt("npcs.render-distance", 48, 8, 160),
                 in.getInt("npcs.max-visible-per-player", 40, 1, 500),
                 in.getInt("npcs.update-interval-ticks", 4, 1, 100),
-                in.getBoolean("npcs.look-at-players", true));
+                in.getBoolean("npcs.look-at-players", true),
+                in.getInt("npcs.look-distance", 8, 1, 32),
+                in.getBoolean("npcs.always-show-names", false),
+                in.getInt("npcs.interact-distance", 6, 2, 8));
 
         Trading trading = parseTrading(in, reputation);
 
@@ -533,7 +542,8 @@ public record PluginSettings(
                 in.getDouble("trading.price-elasticity", 0.15D, 0.0D, 10.0D),
                 minMul,
                 maxMul,
-                modifiers);
+                modifiers,
+                in.getInt("trading.reputation-per-trade", 2, 0, 1000));
     }
 
     /**
