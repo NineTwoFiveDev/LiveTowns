@@ -105,6 +105,8 @@ protection:
   explosions: true
   fire-spread: true
   mob-griefing: true
+  # Stop liquids, pistons and dispensers outside a village from reaching into it.
+  border-crossing: true
   # Reputation tier required before a player may build inside a village.
   build-min-tier: HONORED
   entry-notifications:
@@ -162,6 +164,8 @@ trading:
     FRIENDLY: 0.95
     TRUSTED: 0.9
     HONORED: 0.8
+  # Reputation gained with a village for each completed trade.
+  reputation-per-trade: 2
 
 hooks:
   vault: true

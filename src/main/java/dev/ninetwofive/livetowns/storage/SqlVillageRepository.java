@@ -147,7 +147,7 @@ public final class SqlVillageRepository implements VillageRepository {
     private Map<UUID, VillageRow> readVillages(Connection connection, List<String> problems) throws SQLException {
         Map<UUID, VillageRow> rows = new LinkedHashMap<>();
         String sql = "SELECT id, name, culture, world, center_x, center_y, center_z, radius, founded_at, "
-                + "last_simulated, ledger_capacity, carry_construction, carry_growth FROM " + schema.villages()
+                + "last_simulated, ledger_capacity, carry_construction, carry_growth, carry_restock FROM " + schema.villages()
                 + " ORDER BY founded_at, id";
         try (PreparedStatement select = connection.prepareStatement(sql); ResultSet rs = select.executeQuery()) {
             while (rs.next()) {
@@ -165,6 +165,7 @@ public final class SqlVillageRepository implements VillageRepository {
                     row.ledgerCapacity = rs.getLong("ledger_capacity");
                     row.carryConstruction = rs.getLong("carry_construction");
                     row.carryGrowth = rs.getLong("carry_growth");
+                    row.carryRestock = rs.getLong("carry_restock");
                     rows.put(row.id, row);
                 } catch (RuntimeException exception) {
                     problems.add("Village row '" + rawId + "' was skipped: " + exception.getMessage());
@@ -294,6 +295,7 @@ public final class SqlVillageRepository implements VillageRepository {
         long ledgerCapacity;
         long carryConstruction;
         long carryGrowth;
+        long carryRestock;
         final Map<String, Long> resources = new LinkedHashMap<>();
         final List<PlacedBuilding> buildings = new ArrayList<>();
         final List<VillageSnapshot.TaskRow> construction = new ArrayList<>();
@@ -309,7 +311,7 @@ public final class SqlVillageRepository implements VillageRepository {
             }
             return new VillageSnapshot(id, name, cultureId, bounds, foundedAt, lastSimulated, ledgerCapacity,
                     resources, buildings, construction, villagers, stock, reputations, roleCarry, carryConstruction,
-                    carryGrowth);
+                    carryGrowth, carryRestock);
         }
     }
 
@@ -364,8 +366,8 @@ public final class SqlVillageRepository implements VillageRepository {
         deleteRows(connection, id);
         try (PreparedStatement insert = connection.prepareStatement("INSERT INTO " + schema.villages()
                 + " (id, name, culture, world, center_x, center_y, center_z, radius, founded_at, last_simulated, "
-                + "ledger_capacity, carry_construction, carry_growth, saved_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + "ledger_capacity, carry_construction, carry_growth, saved_at, carry_restock) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             VillageBounds bounds = snapshot.bounds();
             insert.setString(1, id);
             insert.setString(2, snapshot.name());
@@ -381,6 +383,7 @@ public final class SqlVillageRepository implements VillageRepository {
             insert.setLong(12, snapshot.carryConstruction());
             insert.setLong(13, snapshot.carryGrowth());
             insert.setLong(14, clock.millis());
+            insert.setLong(15, snapshot.carryRestock());
             insert.executeUpdate();
         }
 

@@ -6,6 +6,7 @@ import dev.ninetwofive.livetowns.domain.ResourceStack;
 import dev.ninetwofive.livetowns.domain.culture.BuildingBlueprint;
 import dev.ninetwofive.livetowns.domain.culture.Culture;
 import dev.ninetwofive.livetowns.domain.culture.SettlementRules;
+import dev.ninetwofive.livetowns.domain.culture.TradeOffer;
 import dev.ninetwofive.livetowns.domain.culture.VillagerRole;
 import dev.ninetwofive.livetowns.domain.village.ConstructionState;
 import dev.ninetwofive.livetowns.domain.village.ConstructionTask;
@@ -104,6 +105,7 @@ public final class VillageSimulation {
                 updateCapacity(village, culture);
                 produce(village, culture, stepMillis, multiplier, acc);
                 grow(village, culture, settings, stepMillis, acc);
+                restock(village, culture, settings, stepMillis);
                 if (mode == Mode.IDLE && settings.construction().enabled()) {
                     construct(village, culture, settings, stepMillis, canGrowTo, onGrow, acc);
                 }
@@ -124,6 +126,35 @@ public final class VillageSimulation {
             }
             return null;
         });
+    }
+
+    // ------------------------------------------------------------------ market
+
+    /**
+     * Moves every trade offer's stock back towards its base stock, a quarter of the base (at least
+     * one trade) per {@code trading.restock-interval}. An offer tied to a role only restocks while
+     * the village has a villager in that role: no smith, no iron for sale.
+     */
+    private static void restock(Village village, Culture culture, PluginSettings settings, long millis) {
+        SimulationCarry carry = village.simulationCarry();
+        long interval = settings.trading().restockInterval().toMillis();
+        long progress = carry.restockMillis() + millis;
+        long rounds = progress / interval;
+        carry.setRestockMillis(progress % interval);
+        if (rounds == 0) {
+            return;
+        }
+        for (TradeOffer offer : culture.trades().values()) {
+            if (offer.role() != null && village.countRole(offer.role()) == 0) {
+                continue;
+            }
+            int current = village.stock(offer.id(), offer.baseStock());
+            if (current >= offer.baseStock()) {
+                continue;
+            }
+            long step = Math.max(1, (offer.baseStock() + 3) / 4);
+            village.setStock(offer.id(), (int) Math.min(offer.baseStock(), current + step * rounds));
+        }
     }
 
     // ------------------------------------------------------------------ production

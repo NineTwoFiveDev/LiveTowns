@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
@@ -18,6 +19,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Publishes every online player's block position into a concurrent map once per second, from each
@@ -47,6 +49,38 @@ public final class PlayerPositionTracker implements Listener {
     private final TaskScheduler scheduler;
     private final Map<UUID, Position> positions = new ConcurrentHashMap<>();
     private final Map<UUID, TaskHandle> timers = new ConcurrentHashMap<>();
+    private final List<PositionListener> listeners = new CopyOnWriteArrayList<>();
+
+    /**
+     * Notified on each player's own thread every time that player's position is sampled.
+     */
+    public interface PositionListener {
+
+        /**
+         * @param player   the player (safe to use: this runs on their thread)
+         * @param previous the previous sample, or {@code null} right after joining
+         * @param current  the new sample
+         */
+        void sampled(@NotNull Player player, @Nullable Position previous, @NotNull Position current);
+
+        /**
+         * The player quit or was removed; their position is no longer tracked.
+         *
+         * @param playerId the player
+         */
+        default void untracked(@NotNull UUID playerId) {
+        }
+    }
+
+    /**
+     * Registers a listener. Listeners must be fast: they run on the player's tick thread once per
+     * sample.
+     *
+     * @param listener the listener
+     */
+    public void addListener(@NotNull PositionListener listener) {
+        listeners.add(Objects.requireNonNull(listener, "listener"));
+    }
 
     /**
      * @param scheduler the scheduler
@@ -109,6 +143,7 @@ public final class PlayerPositionTracker implements Listener {
             timer.cancel();
         }
         positions.remove(id);
+        listeners.forEach(listener -> listener.untracked(id));
     }
 
     private void track(Player player) {
@@ -119,11 +154,25 @@ public final class PlayerPositionTracker implements Listener {
         }
         TaskHandle handle = scheduler.runAtEntityTimer(player, self -> {
             Location location = player.getLocation();
-            positions.put(id, new Position(id, location.getWorld().getUID(), location.getBlockX(),
-                    location.getBlockY(), location.getBlockZ()));
+            Position current = new Position(id, location.getWorld().getUID(), location.getBlockX(),
+                    location.getBlockY(), location.getBlockZ());
+            Position last = positions.put(id, current);
+            RuntimeException failure = null;
+            for (PositionListener listener : listeners) {
+                try {
+                    listener.sampled(player, last, current);
+                } catch (RuntimeException exception) {
+                    // Keep notifying the others; the scheduler logs the first failure.
+                    failure = failure == null ? exception : failure;
+                }
+            }
+            if (failure != null) {
+                throw failure;
+            }
         }, () -> {
             positions.remove(id);
             timers.remove(id);
+            listeners.forEach(listener -> listener.untracked(id));
         }, 1L, PERIOD_TICKS);
         timers.put(id, handle);
     }

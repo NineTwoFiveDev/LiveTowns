@@ -3,9 +3,10 @@
 Living, growing NPC villages for Paper, Purpur and Folia. Server-side only: vanilla Java and
 Bedrock (Geyser) clients need no mods.
 
-> Status: **Phase 4, storage.** Scaffolding, the domain model, culture loading, the spatial index,
-> the rate-limited block-by-block builder, the background village simulation and the async
-> SQLite/MySQL/MariaDB storage are in place. Protection, GUIs, NPCs and commands arrive in later phases.
+> Status: **Phase 5, protection and menus.** Scaffolding, the domain model, culture loading, the
+> spatial index, the rate-limited builder, the background simulation, async SQLite/MySQL/MariaDB
+> storage, village protection, entry titles, trading and the market and village menus are in place.
+> NPCs and commands arrive in later phases.
 
 ## Requirements
 
@@ -34,10 +35,13 @@ src/main/java/dev/ninetwofive/livetowns/
 ├── construction/                 ConstructionManager (in-world builder) and the shared BlockBudget
 ├── culture/                      culture YAML parser, registry, block data validation
 ├── domain/                       positions, bounds, rotation, resources and the resource ledger
+├── gui/                          read-only chest menus: Gui, GuiListener, TradeGui, VillageInfoGui, GuiService
 │   ├── culture/                  Culture, BuildingBlueprint, VillagerRole, TradeOffer, CurrencySpec
 │   └── village/                  Village, ConstructionTask, ReputationStanding, VillagerProfile, PlacedBuilding
+├── protection/                   ProtectionService, ProtectionListener, VillageEntryNotifier
 ├── scheduler/                    TaskScheduler abstraction + Paper and Folia implementations
 ├── simulation/                   VillageSimulation (economy maths), BuildingPlanner, VillageSimulationEngine
+├── trade/                        TradeService, Vault or item Currency
 ├── storage/                      Database (HikariCP), SchemaMigrator, VillageRepository, StorageService
 └── village/                      VillageManager, VillageIndex, VillageFactory, PlayerPositionTracker
 src/main/resources/
@@ -73,6 +77,20 @@ Tests use random table prefixes and drop their tables afterwards.
   town hall places the blocks the simulation already paid for at the fast reconcile rate, and new
   labour at `construction.build-speed-blocks-per-minute`. Placement is capped per village, per region
   thread and server-wide, and pauses while the server (or, on Folia, the region) is lagging.
+
+## Protection and trading
+
+* Inside a village, players need `livetowns.admin.bypass` or the `protection.build-min-tier`
+  reputation to break, place, use doors and switches, open containers or touch item frames and
+  armour stands. Explosions, fire, mob griefing, and liquids, pistons and dispensers reaching in from
+  outside are stopped. Each rule has its own switch under `protection`.
+* Each check is one O(1) lookup, so frequent events such as liquid flow cost almost nothing outside
+  villages. The village's own builder places blocks directly and is never blocked.
+* Players see a title (or action bar or chat) when they enter or leave a village.
+* The market lists the offers whose villager role lives in the village. Prices follow supply and
+  demand and the player's reputation tier; stock refills every `trading.restock-interval-minutes`.
+  Villages trade through Vault when an economy is installed, otherwise in their culture's item.
+  Goods the village buys go into its stores.
 
 ## How villages are saved
 

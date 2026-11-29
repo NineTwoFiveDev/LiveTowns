@@ -39,11 +39,13 @@ public abstract class AbstractTaskScheduler implements TaskScheduler {
      * Creates and tracks a new handle.
      *
      * @param repeating whether the task repeats
-     * @return the handle; already cancelled if the scheduler is shut down
+     * @return the handle; already cancelled if the scheduler is shut down or the plugin is disabling
+     *         (both platforms refuse new tasks from a disabled plugin by throwing, which would abort
+     *         the rest of {@code onDisable}, including the final save)
      */
     protected final @NotNull SchedulerTaskHandle newHandle(boolean repeating) {
         SchedulerTaskHandle handle = new SchedulerTaskHandle(repeating, activeHandles::remove);
-        if (shutdown) {
+        if (shutdown || !plugin.isEnabled()) {
             handle.cancel();
             return handle;
         }

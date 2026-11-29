@@ -68,6 +68,12 @@ trade:
   sold: "<prefix><green>Sold <white><amount>x <item></white> for <gold><price></gold>."
   insufficient-funds: "<prefix><red>You can't afford that (<gold><price></gold>)."
   out-of-stock: "<prefix><red>The villagers have run out of <white><item></white>. Come back later."
+  # <village> <item>
+  no-demand: "<prefix><red><village> doesn't need any more <white><item></white> right now."
+  # <amount> <item>
+  missing-items: "<prefix><red>You need <white><amount>x <item></white> to sell."
+  inventory-full: "<prefix><red>Make some room in your inventory first."
+  failed: "<prefix><red>That trade didn't go through. Nothing was taken."
 
 construction:
   # <village> <building>
@@ -76,3 +82,75 @@ construction:
   # <mspt>
   paused-lag: "<prefix><yellow>Village construction paused: server tick time is <mspt>ms."
   resumed: "<prefix><green>Village construction resumed."
+
+# Inventory menus. Lines marked "lore" may span several lines: separate them with <newline>.
+gui:
+  previous-page: "<yellow>« Previous page"
+  next-page: "<yellow>Next page »"
+  close: "<red>Close"
+  back: "<yellow>« Back"
+  # Progress bars are 10 characters of these two symbols.
+  progress-bar:
+    filled: "<green>■"
+    empty: "<dark_gray>■"
+  trade:
+    # <village>
+    title: "<dark_gray>Market of <village>"
+    header:
+      name: "<gold><village>"
+      # <reputation> <tier>
+      lore: "<gray>Your standing: <tier> <dark_gray>(<reputation>)"
+    offer:
+      # <amount> <item>
+      name: "<white><amount>x <item>"
+      # <price>
+      buy-price: "<gray>Price: <gold><price>"
+      sell-price: "<gray>They pay: <gold><price>"
+      # <stock>
+      stock: "<gray>In stock: <white><stock>"
+      demand: "<gray>Still wanted: <white><stock>"
+      sold-out: "<red>Sold out, come back later"
+      # <tier>
+      locked: "<red>Requires <tier>"
+      click-buy: "<yellow>Click to buy <dark_gray>·</dark_gray> Shift-click to buy 5"
+      click-sell: "<yellow>Click to sell <dark_gray>·</dark_gray> Shift-click to sell 5"
+    empty:
+      name: "<gray>Nothing for sale"
+      lore: "<dark_gray>This village has nobody trading yet."
+  info:
+    # <village>
+    title: "<dark_gray><village>"
+    overview:
+      name: "<gold><village>"
+      # <culture> <population> <housing> <radius> <age> (days since founding)
+      lore: "<gray>A <culture> village<newline><gray>Villagers: <white><population></white>/<white><housing></white><newline><gray>Radius: <white><radius></white> blocks<newline><gray>Founded <white><age></white> day(s) ago"
+    reputation:
+      name: "<aqua>Your standing"
+      # <reputation> <tier>
+      lore: "<gray><tier> <dark_gray>(<reputation>)"
+    buildings:
+      # <count>
+      name: "<yellow>Buildings <dark_gray>(<count>)"
+      # <building> <count>
+      line: "<gray>• <white><building></white> <dark_gray>x<count>"
+      none: "<dark_gray>No buildings yet"
+    construction:
+      name: "<yellow>Under construction"
+      # <building> <bar> <percent> <placed> <total>
+      line: "<white><building><newline><bar> <gray><percent>%"
+      none: "<dark_gray>Nothing is being built"
+    villagers:
+      # <count>
+      name: "<yellow>Villagers <dark_gray>(<count>)"
+      # <role> <count>
+      line: "<gray>• <white><role></white> <dark_gray>x<count>"
+    storage:
+      name: "<yellow>Storage"
+      # <item> <amount>
+      line: "<gray>• <white><item></white> <dark_gray><amount>"
+      none: "<dark_gray>The stores are empty"
+      # <count>
+      more: "<dark_gray>…and <count> more"
+    market:
+      name: "<green>Visit the market"
+      lore: "<gray>Buy and sell with the villagers"

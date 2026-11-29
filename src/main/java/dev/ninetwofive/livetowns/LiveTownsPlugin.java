@@ -7,12 +7,19 @@ import dev.ninetwofive.livetowns.config.PluginSettings;
 import dev.ninetwofive.livetowns.construction.ConstructionManager;
 import dev.ninetwofive.livetowns.culture.BukkitBlockDataResolver;
 import dev.ninetwofive.livetowns.culture.CultureRegistry;
+import dev.ninetwofive.livetowns.gui.GuiListener;
+import dev.ninetwofive.livetowns.gui.GuiService;
+import dev.ninetwofive.livetowns.protection.ProtectionListener;
+import dev.ninetwofive.livetowns.protection.ProtectionService;
+import dev.ninetwofive.livetowns.protection.VillageEntryNotifier;
 import dev.ninetwofive.livetowns.scheduler.TaskScheduler;
 import dev.ninetwofive.livetowns.scheduler.TaskSchedulers;
 import dev.ninetwofive.livetowns.simulation.VillageSimulation;
 import dev.ninetwofive.livetowns.simulation.VillageSimulationEngine;
 import dev.ninetwofive.livetowns.storage.StorageException;
 import dev.ninetwofive.livetowns.storage.StorageService;
+import dev.ninetwofive.livetowns.trade.CurrencyResolver;
+import dev.ninetwofive.livetowns.trade.TradeService;
 import dev.ninetwofive.livetowns.village.PlayerPositionTracker;
 import dev.ninetwofive.livetowns.village.VillageFactory;
 import dev.ninetwofive.livetowns.village.VillageManager;
@@ -27,7 +34,8 @@ import org.jetbrains.annotations.NotNull;
  * <p>Wires up, in dependency order: the platform-aware {@link TaskScheduler}, the configuration
  * layer, the culture registry, the village manager, the database ({@link StorageService}, which
  * loads every saved village before anything else can touch them), the player position tracker, the
- * in-world {@link ConstructionManager} and the {@link VillageSimulationEngine}. Later phases register their managers here and
+ * in-world {@link ConstructionManager}, the {@link VillageSimulationEngine}, protection, trading and
+ * the menus. Later phases register their managers here and
  * tear them down in reverse order in {@link #onDisable()}.</p>
  */
 public final class LiveTownsPlugin extends JavaPlugin {
@@ -41,6 +49,10 @@ public final class LiveTownsPlugin extends JavaPlugin {
     private ConstructionManager constructionManager;
     private VillageSimulationEngine simulationEngine;
     private StorageService storage;
+    private ProtectionService protection;
+    private CurrencyResolver currencies;
+    private TradeService trades;
+    private GuiService guis;
 
     @Override
     public void onEnable() {
@@ -83,8 +95,16 @@ public final class LiveTownsPlugin extends JavaPlugin {
         villageFactory = new VillageFactory(villageManager, simulation);
         villageFactory.onFounded(storage::save);
         playerTracker = new PlayerPositionTracker(scheduler);
+        playerTracker.addListener(new VillageEntryNotifier(configManager, villageManager, cultureRegistry));
         getServer().getPluginManager().registerEvents(playerTracker, this);
         playerTracker.trackOnline(getServer());
+
+        protection = new ProtectionService(configManager, villageManager);
+        getServer().getPluginManager().registerEvents(new ProtectionListener(protection), this);
+        currencies = new CurrencyResolver(getServer(), configManager, getLogger());
+        trades = new TradeService(configManager, currencies, clock);
+        guis = new GuiService(getServer(), scheduler, configManager, cultureRegistry, villageManager, trades, clock);
+        getServer().getPluginManager().registerEvents(new GuiListener(), this);
         constructionManager = new ConstructionManager(getServer(), scheduler, configManager, cultureRegistry,
                 villageManager, simulation, blockData, playerTracker, clock, getLogger());
         simulationEngine = new VillageSimulationEngine(scheduler, configManager, cultureRegistry, villageManager,
@@ -102,21 +122,45 @@ public final class LiveTownsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (simulationEngine != null) {
-            simulationEngine.stop();
-        }
-        if (playerTracker != null) {
-            playerTracker.shutdown();
-        }
-        if (storage != null) {
-            // After the engine has stopped, so the final save holds every village's final state.
-            storage.shutdown();
-        }
-        if (villageManager != null) {
-            villageManager.clear();
-        }
-        if (scheduler != null) {
-            scheduler.shutdown();
+        // Each step is isolated: a failure in one must never skip the final save.
+        shutdownStep("closing menus", () -> {
+            if (guis != null) {
+                guis.closeAll();
+            }
+        });
+        shutdownStep("stopping the simulation", () -> {
+            if (simulationEngine != null) {
+                simulationEngine.stop();
+            }
+        });
+        shutdownStep("stopping player tracking", () -> {
+            if (playerTracker != null) {
+                playerTracker.shutdown();
+            }
+        });
+        // After the engine has stopped, so the final save holds every village's final state.
+        shutdownStep("saving villages", () -> {
+            if (storage != null) {
+                storage.shutdown();
+            }
+        });
+        shutdownStep("unloading villages", () -> {
+            if (villageManager != null) {
+                villageManager.clear();
+            }
+        });
+        shutdownStep("stopping the scheduler", () -> {
+            if (scheduler != null) {
+                scheduler.shutdown();
+            }
+        });
+    }
+
+    private void shutdownStep(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException exception) {
+            getLogger().log(Level.SEVERE, "Error while " + what + " during shutdown", exception);
         }
     }
 
@@ -136,6 +180,9 @@ public final class LiveTownsPlugin extends JavaPlugin {
         }
         if (storage != null) {
             storage.reload();
+        }
+        if (currencies != null) {
+            currencies.reset();
         }
         return result;
     }
@@ -194,6 +241,27 @@ public final class LiveTownsPlugin extends JavaPlugin {
      */
     public @NotNull StorageService storage() {
         return requireEnabled(storage);
+    }
+
+    /**
+     * @return who may change what inside villages
+     */
+    public @NotNull ProtectionService protection() {
+        return requireEnabled(protection);
+    }
+
+    /**
+     * @return pricing and trades
+     */
+    public @NotNull TradeService trades() {
+        return requireEnabled(trades);
+    }
+
+    /**
+     * @return opens the village menus
+     */
+    public @NotNull GuiService guis() {
+        return requireEnabled(guis);
     }
 
     /**

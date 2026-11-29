@@ -16,6 +16,7 @@ public final class SimulationCarry {
     private final Map<String, Long> roleMillis = new HashMap<>();
     private long constructionMillis;
     private long growthMillis;
+    private long restockMillis;
 
     /**
      * @param roleId a role id
@@ -70,5 +71,19 @@ public final class SimulationCarry {
      */
     public void setGrowthMillis(long millis) {
         this.growthMillis = Math.max(0, millis);
+    }
+
+    /**
+     * @return time since the market last restocked, in milliseconds
+     */
+    public long restockMillis() {
+        return restockMillis;
+    }
+
+    /**
+     * @param millis time since the market last restocked, clamped to {@code >= 0}
+     */
+    public void setRestockMillis(long millis) {
+        this.restockMillis = Math.max(0, millis);
     }
 }
