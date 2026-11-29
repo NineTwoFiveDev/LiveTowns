@@ -1,0 +1,77 @@
+name: LiveTowns
+version: "${version}"
+main: dev.ninetwofive.livetowns.LiveTownsPlugin
+api-version: "1.21"
+folia-supported: true
+load: POSTWORLD
+prefix: LiveTowns
+description: Living, growing NPC villages with cultures, block-by-block construction, trading and reputation.
+authors: [NineTwoFiveDev]
+website: https://github.com/NineTwoFiveDev/LiveTowns
+
+softdepend:
+  - packetevents
+  - Vault
+  - PlaceholderAPI
+  - WorldEdit
+  - FastAsyncWorldEdit
+
+permissions:
+  livetowns.*:
+    description: Grants every LiveTowns permission.
+    default: op
+    children:
+      livetowns.player: true
+      livetowns.admin: true
+
+  livetowns.player:
+    description: Standard player features (village status, info GUI, reputation, trading).
+    default: true
+    children:
+      livetowns.command.village: true
+      livetowns.village.info: true
+      livetowns.village.reputation: true
+      livetowns.village.trade: true
+
+  livetowns.command.village:
+    description: Use the /village command.
+    default: true
+  livetowns.village.info:
+    description: Open the village information GUI.
+    default: true
+  livetowns.village.reputation:
+    description: View your reputation with villages.
+    default: true
+  livetowns.village.trade:
+    description: Trade with village NPCs.
+    default: true
+
+  livetowns.admin:
+    description: All administrative features.
+    default: op
+    children:
+      livetowns.command.villageadmin: true
+      livetowns.admin.spawn: true
+      livetowns.admin.construction: true
+      livetowns.admin.reload: true
+      livetowns.admin.save: true
+      livetowns.admin.bypass: true
+
+  livetowns.command.villageadmin:
+    description: Use the /villageadmin command.
+    default: op
+  livetowns.admin.spawn:
+    description: Found or remove villages.
+    default: op
+  livetowns.admin.construction:
+    description: Force, pause or skip village construction.
+    default: op
+  livetowns.admin.reload:
+    description: Reload configuration and culture files.
+    default: op
+  livetowns.admin.save:
+    description: Force a database save.
+    default: op
+  livetowns.admin.bypass:
+    description: Ignore village protection.
+    default: op

@@ -1,0 +1,420 @@
+# ---------------------------------------------------------------------------------------------
+#  LiveTowns culture: Norman
+#
+#  Culture files are read from plugins/LiveTowns/cultures/*.yml. Copy this file to create a new
+#  culture: change "id", then the names, roles, buildings and trades. Run "/villageadmin reload".
+#  The plugin never rewrites culture files.
+#
+#  Blueprints: "palette" maps one character to block data; "layers" run bottom to top, each layer is
+#  a list of rows along Z (north to south) and each character is one block along X (west to east).
+#  A space or "." leaves the existing block alone. Map a character to minecraft:air to clear space.
+#  Without a "cost" section, the cost is the items needed to place every block. The Norman
+#  buildings list explicit costs in the basic materials their villagers produce, so villages can
+#  keep growing on their own.
+#  A blueprint can reuse another's layers with a YAML anchor (&name) and alias (*name).
+# ---------------------------------------------------------------------------------------------
+
+config-version: 1
+
+id: norman
+name: "<#c9a66b>Norman</#c9a66b>"
+description: "<gray>Stone-and-timber farming villages ruled from a sturdy town hall."
+
+currency:
+  # ECONOMY uses Vault when installed and falls back to the item below otherwise.
+  type: ECONOMY
+  item: EMERALD
+
+village-names:
+  - Bayeux
+  - Falaise
+  - Honfleur
+  - Lisieux
+  - Coutances
+  - Avranches
+  - Fécamp
+  - Domfront
+  - Valognes
+  - Argentan
+
+villager-names: [Adela, Ansfrid, Beatrix, Bernard, Ermengarde, Geoffrey, Gunnor, Herleva, Hugh,
+                 Ivo, Mabel, Odo, Ralph, Richard, Robert, Rohais, Serlo, Turold, Walter, William]
+
+# Ledger contents of a newly founded village: enough for the town hall, a cottage and a field.
+starting-resources:
+  OAK_PLANKS: 160
+  OAK_LOG: 48
+  COBBLESTONE: 128
+  GLASS: 8
+  WHEAT: 48
+
+starting-villagers:
+  chief: 1
+  farmer: 2
+
+growth:
+  # A village with free housing gains one villager per interval, paying the food below.
+  interval-minutes: 10
+  food:
+    WHEAT: 12
+
+# Built first when a village is founded.
+town-hall: town_hall
+# Queued right after the town hall, in order.
+starting-buildings:
+  - house_small
+  - farm
+
+roles:
+  chief:
+    name: "Chief"
+    cycle-seconds: 600
+    max-per-village: 1
+    # The chief keeps a young village supplied until it has workshops.
+    produces:
+      OAK_PLANKS: 6
+      COBBLESTONE: 6
+    appearance:
+      profession: minecraft:cleric
+      type: minecraft:plains
+  farmer:
+    name: "Farmer"
+    workplace: FARM
+    cycle-seconds: 120
+    max-per-village: 6
+    produces:
+      WHEAT: 6
+      CARROT: 2
+    appearance:
+      profession: minecraft:farmer
+      type: minecraft:plains
+      held-item: minecraft:iron_hoe
+  woodcutter:
+    name: "Woodcutter"
+    workplace: WORKSHOP
+    cycle-seconds: 150
+    max-per-village: 4
+    produces:
+      OAK_LOG: 6
+      OAK_PLANKS: 16
+    appearance:
+      profession: minecraft:fletcher
+      type: minecraft:plains
+      held-item: minecraft:iron_axe
+  mason:
+    name: "Mason"
+    workplace: WORKSHOP
+    cycle-seconds: 150
+    max-per-village: 4
+    produces:
+      COBBLESTONE: 16
+      STONE_BRICKS: 6
+      GLASS: 2
+    appearance:
+      profession: minecraft:mason
+      type: minecraft:plains
+      held-item: minecraft:iron_pickaxe
+  smith:
+    name: "Smith"
+    workplace: WORKSHOP
+    cycle-seconds: 300
+    max-per-village: 2
+    consumes:
+      OAK_LOG: 2
+    produces:
+      IRON_INGOT: 1
+    appearance:
+      profession: minecraft:toolsmith
+      type: minecraft:plains
+      held-item: minecraft:iron_ingot
+  merchant:
+    name: "Merchant"
+    workplace: MARKET
+    cycle-seconds: 600
+    max-per-village: 2
+    appearance:
+      profession: minecraft:librarian
+      type: minecraft:plains
+
+buildings:
+  town_hall:
+    name: "<gold>Town Hall"
+    category: TOWN_HALL
+    tier: 1
+    housing: 2
+    storage: 512
+    roles: [chief]
+    max-per-village: 1
+    cost:
+      OAK_PLANKS: 64
+      OAK_LOG: 12
+      COBBLESTONE: 48
+      GLASS: 4
+    palette:
+      C: "minecraft:cobblestone"
+      L: "minecraft:oak_log"
+      P: "minecraft:oak_planks"
+      W: "minecraft:spruce_planks"
+      s: "minecraft:spruce_slab[type=bottom]"
+      G: "minecraft:glass_pane"
+      D: "minecraft:oak_door[facing=south,half=lower,hinge=left]"
+      d: "minecraft:oak_door[facing=south,half=upper,hinge=left]"
+      T: "minecraft:wall_torch[facing=south]"
+      H: "minecraft:chest[facing=north]"
+      _: "minecraft:air"
+    layers:
+      - ["CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC"]
+      - ["LPPDPPL", "P_____P", "P_____P", "P_____P", "P_____P", "P__H__P", "LPPPPPL"]
+      - ["LPGdGPL", "PT___TP", "P_____P", "G_____G", "P_____P", "P_____P", "LPPGPPL"]
+      - ["LPPPPPL", "P_____P", "P_____P", "P_____P", "P_____P", "P_____P", "LPPPPPL"]
+      - ["WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW"]
+      - ["       ", " sssss ", " sssss ", " sssss ", " sssss ", " sssss ", "       "]
+
+  town_hall_2:
+    name: "<gold>Great Hall"
+    category: TOWN_HALL
+    tier: 2
+    upgrades-from: town_hall
+    requires: [house_small, farm, mason_yard]
+    min-population: 5
+    housing: 3
+    storage: 1536
+    roles: [chief]
+    max-per-village: 1
+    cost:
+      STONE_BRICKS: 96
+      COBBLESTONE: 64
+      OAK_LOG: 16
+      GLASS: 8
+      IRON_INGOT: 4
+    palette:
+      C: "minecraft:stone_bricks"
+      L: "minecraft:stripped_oak_log"
+      P: "minecraft:cobblestone"
+      W: "minecraft:dark_oak_planks"
+      s: "minecraft:dark_oak_slab[type=bottom]"
+      G: "minecraft:glass_pane"
+      D: "minecraft:spruce_door[facing=south,half=lower,hinge=left]"
+      d: "minecraft:spruce_door[facing=south,half=upper,hinge=left]"
+      T: "minecraft:wall_torch[facing=south]"
+      H: "minecraft:chest[facing=north]"
+      _: "minecraft:air"
+    layers:
+      - ["CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC", "CCCCCCC"]
+      - ["LPPDPPL", "P_____P", "P_____P", "P_____P", "P_____P", "P__H__P", "LPPPPPL"]
+      - ["LPGdGPL", "PT___TP", "G_____G", "G_____G", "G_____G", "P_____P", "LPGGGPL"]
+      - ["LPPPPPL", "P_____P", "P_____P", "P_____P", "P_____P", "P_____P", "LPPPPPL"]
+      - ["LCCCCCL", "C_____C", "C_____C", "C_____C", "C_____C", "C_____C", "LCCCCCL"]
+      - ["WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW", "WWWWWWW"]
+      - ["       ", " sssss ", " sssss ", " sssss ", " sssss ", " sssss ", "       "]
+
+  house_small:
+    name: "<yellow>Cottage"
+    category: HOUSE
+    tier: 1
+    housing: 3
+    max-per-village: 8
+    cost:
+      OAK_PLANKS: 32
+      OAK_LOG: 8
+      COBBLESTONE: 24
+      GLASS: 2
+    palette:
+      C: "minecraft:cobblestone"
+      L: "minecraft:oak_log"
+      P: "minecraft:oak_planks"
+      s: "minecraft:oak_slab[type=bottom]"
+      G: "minecraft:glass_pane"
+      D: "minecraft:oak_door[facing=south,half=lower,hinge=left]"
+      d: "minecraft:oak_door[facing=south,half=upper,hinge=left]"
+      B: "minecraft:red_bed[facing=south,part=foot]"
+      b: "minecraft:red_bed[facing=south,part=head]"
+      _: "minecraft:air"
+    layers: &cottage_layers
+      - ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"]
+      - ["LPDPL", "P___P", "P__BP", "P__bP", "LPPPL"]
+      - ["LGdGL", "P___P", "G___G", "P___P", "LPGPL"]
+      - ["LPPPL", "P___P", "P___P", "P___P", "LPPPL"]
+      - ["sssss", "sssss", "sssss", "sssss", "sssss"]
+
+  farm:
+    name: "<green>Wheat Field"
+    category: FARM
+    tier: 1
+    roles: [farmer]
+    max-per-village: 4
+    palette:
+      L: "minecraft:oak_log[axis=x]"
+      l: "minecraft:oak_log[axis=z]"
+      F: "minecraft:farmland[moisture=7]"
+      W: "minecraft:water"
+      w: "minecraft:wheat[age=0]"
+      c: "minecraft:carrots[age=0]"
+    layers:
+      - ["LLLLLLL", "lFFFFFl", "lFFFFFl", "lFFWFFl", "lFFFFFl", "lFFFFFl", "LLLLLLL"]
+      - ["       ", " wwwww ", " wwwww ", " cc cc ", " wwwww ", " wwwww ", "       "]
+    # Fields cost seed grain and a little wood rather than the blocks themselves.
+    cost:
+      OAK_LOG: 12
+      WHEAT: 16
+
+  woodcutter_lodge:
+    name: "<#8b5a2b>Woodcutter's Lodge"
+    category: WORKSHOP
+    tier: 1
+    requires: [farm]
+    min-population: 3
+    housing: 1
+    roles: [woodcutter]
+    max-per-village: 2
+    cost:
+      OAK_PLANKS: 40
+      OAK_LOG: 12
+      COBBLESTONE: 8
+    palette:
+      C: "minecraft:oak_planks"
+      L: "minecraft:oak_log"
+      P: "minecraft:spruce_planks"
+      s: "minecraft:spruce_slab[type=bottom]"
+      G: "minecraft:glass_pane"
+      D: "minecraft:spruce_door[facing=south,half=lower,hinge=left]"
+      d: "minecraft:spruce_door[facing=south,half=upper,hinge=left]"
+      B: "minecraft:crafting_table"
+      b: "minecraft:barrel[facing=up]"
+      _: "minecraft:air"
+    layers: *cottage_layers
+
+  mason_yard:
+    name: "<gray>Mason's Yard"
+    category: WORKSHOP
+    tier: 1
+    requires: [farm]
+    min-population: 3
+    housing: 1
+    roles: [mason]
+    max-per-village: 2
+    cost:
+      COBBLESTONE: 48
+      OAK_PLANKS: 16
+      GLASS: 2
+    palette:
+      C: "minecraft:cobblestone"
+      L: "minecraft:stone_bricks"
+      P: "minecraft:cobblestone"
+      s: "minecraft:cobblestone_slab[type=bottom]"
+      G: "minecraft:glass_pane"
+      D: "minecraft:oak_door[facing=south,half=lower,hinge=left]"
+      d: "minecraft:oak_door[facing=south,half=upper,hinge=left]"
+      B: "minecraft:stonecutter[facing=north]"
+      b: "minecraft:barrel[facing=up]"
+      _: "minecraft:air"
+    layers: *cottage_layers
+
+  smithy:
+    name: "<#b0b0b0>Smithy"
+    category: WORKSHOP
+    tier: 1
+    requires: [mason_yard, woodcutter_lodge]
+    min-population: 6
+    roles: [smith]
+    max-per-village: 1
+    cost:
+      COBBLESTONE: 48
+      STONE_BRICKS: 24
+      OAK_LOG: 8
+    palette:
+      C: "minecraft:stone_bricks"
+      L: "minecraft:cobblestone_wall"
+      F: "minecraft:blast_furnace[facing=south]"
+      A: "minecraft:anvil[facing=east]"
+      S: "minecraft:smithing_table"
+      s: "minecraft:stone_brick_slab[type=bottom]"
+      _: "minecraft:air"
+    layers:
+      - ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"]
+      - ["L___L", "_____", "__A__", "_____", "LFCSL"]
+      - ["L___L", "_____", "_____", "_____", "L_C_L"]
+      - ["L___L", "_____", "_____", "_____", "LCCCL"]
+      - ["sssss", "sssss", "sssss", "sssss", "sssss"]
+
+  market_stall:
+    name: "<aqua>Market Stall"
+    category: MARKET
+    tier: 1
+    requires: [house_small]
+    min-population: 4
+    roles: [merchant]
+    max-per-village: 2
+    cost:
+      OAK_PLANKS: 16
+      OAK_LOG: 6
+      WHEAT: 16
+    palette:
+      F: "minecraft:oak_fence"
+      R: "minecraft:red_wool"
+      Y: "minecraft:yellow_wool"
+      B: "minecraft:barrel[facing=up]"
+      T: "minecraft:oak_slab[type=top]"
+      _: "minecraft:air"
+    layers:
+      - ["F_F", "_B_", "TTT"]
+      - ["F_F", "___", "F_F"]
+      - ["RYR", "YRY", "RYR"]
+
+trades:
+  bread:
+    direction: SELL
+    item: BREAD
+    amount: 4
+    price: 3
+    stock: 32
+    role: farmer
+  carrots:
+    direction: SELL
+    item: CARROT
+    amount: 8
+    price: 2
+    stock: 24
+    role: farmer
+  logs:
+    direction: SELL
+    item: OAK_LOG
+    amount: 16
+    price: 6
+    stock: 12
+    role: woodcutter
+  stone_bricks:
+    direction: SELL
+    item: STONE_BRICKS
+    amount: 16
+    price: 8
+    stock: 12
+    role: mason
+  iron_ingots:
+    direction: SELL
+    item: IRON_INGOT
+    amount: 4
+    price: 18
+    stock: 6
+    min-tier: FRIENDLY
+    role: smith
+  buy_wheat:
+    direction: BUY
+    item: WHEAT
+    amount: 16
+    price: 4
+    stock: 20
+  buy_coal:
+    direction: BUY
+    item: COAL
+    amount: 8
+    price: 5
+    stock: 16
+    role: smith
+  buy_leather:
+    direction: BUY
+    item: LEATHER
+    amount: 4
+    price: 6
+    stock: 12
+    role: merchant
