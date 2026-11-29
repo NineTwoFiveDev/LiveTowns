@@ -3,10 +3,10 @@
 Living, growing NPC villages for Paper, Purpur and Folia. Server-side only: vanilla Java and
 Bedrock (Geyser) clients need no mods.
 
-> Status: **Phase 5, protection and menus.** Scaffolding, the domain model, culture loading, the
-> spatial index, the rate-limited builder, the background simulation, async SQLite/MySQL/MariaDB
-> storage, village protection, entry titles, trading and the market and village menus are in place.
-> NPCs and commands arrive in later phases.
+> Status: **Phase 6, villager NPCs.** Scaffolding, the domain model, culture loading, the spatial
+> index, the rate-limited builder, the background simulation, async SQLite/MySQL/MariaDB storage,
+> village protection, entry titles, trading, the market and village menus and packet villager NPCs
+> are in place. Commands and the Vault/PlaceholderAPI hooks arrive in Phase 7.
 
 ## Requirements
 
@@ -38,6 +38,8 @@ src/main/java/dev/ninetwofive/livetowns/
 ├── gui/                          read-only chest menus: Gui, GuiListener, TradeGui, VillageInfoGui, GuiService
 │   ├── culture/                  Culture, BuildingBlueprint, VillagerRole, TradeOffer, CurrencySpec
 │   └── village/                  Village, ConstructionTask, ReputationStanding, VillagerProfile, PlacedBuilding
+├── npc/                          packet villagers: NpcLayout, StandingSpots, NpcDirectory, NpcViewer, NpcService
+│   └── packet/                   PacketEventsTransport (the only PacketEvents code)
 ├── protection/                   ProtectionService, ProtectionListener, VillageEntryNotifier
 ├── scheduler/                    TaskScheduler abstraction + Paper and Folia implementations
 ├── simulation/                   VillageSimulation (economy maths), BuildingPlanner, VillageSimulationEngine
@@ -91,6 +93,22 @@ Tests use random table prefixes and drop their tables afterwards.
   demand and the player's reputation tier; stock refills every `trading.restock-interval-minutes`.
   Villages trade through Vault when an economy is installed, otherwise in their culture's item.
   Goods the village buys go into its stores.
+
+## Villager NPCs
+
+With [PacketEvents](https://modrinth.com/plugin/packetevents) installed, every villager is shown as a
+packet-only villager: no real entity exists, so NPCs cost no entity ticking, cannot be killed,
+pushed or leashed, and survive any mob-clearing plugin.
+
+* Villagers get a home (a building with housing) and a workplace (a building whose blueprint lists
+  their role). By day they stand in their workplace, at night at home, on standing spots found from
+  the blueprint: under a roof first, ground floor first, never in walls, furniture or water.
+* Each player's NPCs are updated on that player's own thread every `npcs.update-interval-ticks`:
+  only the closest `max-visible-per-player` within `render-distance` are sent, and heads turn to
+  players within `look-distance`. Packets are only sent when something changed.
+* Right-click a villager to open the market, sneak and right-click for the village overview. Clicks
+  are checked against `interact-distance` on the player's thread before a menu opens.
+* Without PacketEvents everything else works; the plugin logs that NPCs are off.
 
 ## How villages are saved
 

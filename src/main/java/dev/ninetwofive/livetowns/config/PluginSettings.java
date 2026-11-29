@@ -224,10 +224,13 @@ public record PluginSettings(
      * @param renderDistance      maximum distance in blocks
      * @param maxVisiblePerPlayer per-player cap
      * @param updateIntervalTicks refresh interval
-     * @param lookAtPlayers       whether idle NPCs turn their heads towards nearby players
+     * @param lookAtPlayers       whether NPCs turn their heads towards nearby players
+     * @param lookDistance        how close, in blocks, a player must be for an NPC to look at them
+     * @param alwaysShowNames     show name tags at all times rather than only when looked at
+     * @param interactDistance    how close, in blocks, a player must be to use an NPC
      */
     public record Npcs(boolean enabled, int renderDistance, int maxVisiblePerPlayer, int updateIntervalTicks,
-                       boolean lookAtPlayers) {
+                       boolean lookAtPlayers, int lookDistance, boolean alwaysShowNames, int interactDistance) {
     }
 
     /**
@@ -430,7 +433,10 @@ public record PluginSettings(
                 in.getInt("npcs.render-distance", 48, 8, 160),
                 in.getInt("npcs.max-visible-per-player", 40, 1, 500),
                 in.getInt("npcs.update-interval-ticks", 4, 1, 100),
-                in.getBoolean("npcs.look-at-players", true));
+                in.getBoolean("npcs.look-at-players", true),
+                in.getInt("npcs.look-distance", 8, 1, 32),
+                in.getBoolean("npcs.always-show-names", false),
+                in.getInt("npcs.interact-distance", 6, 2, 8));
 
         Trading trading = parseTrading(in, reputation);
 

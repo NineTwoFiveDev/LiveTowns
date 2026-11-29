@@ -111,6 +111,7 @@ public final class VillageSimulation {
                 }
                 remaining = remaining.minus(step);
             }
+            assignBuildings(village, culture);
             village.setLastSimulated(now);
             village.decayReputations(settings.reputation(), now);
             return new SimulationReport(elapsed, skipped, acc.produced, acc.consumed, acc.blocks, acc.villagers,
@@ -250,6 +251,100 @@ public final class VillageSimulation {
             capacity += culture.building(blueprintId).map(BuildingBlueprint::storageCapacity).orElse(0);
         }
         return capacity;
+    }
+
+    // ------------------------------------------------------------------ homes and workplaces
+
+    /**
+     * Gives every villager a home and a place of work: any building whose blueprint lists the
+     * villager's role (the chief works in the town hall, farmers on a field). Villagers keep
+     * valid assignments; the others move into the building with the most free room (homes: by
+     * housing, workplaces: the hosting building with the fewest workers). Buildings are compared by
+     * id on ties so the result does not depend on iteration order.
+     *
+     * @param village the village; call while holding its lock or from its owning thread
+     * @param culture its culture
+     * @return how many villagers changed
+     */
+    public static int assignBuildings(@NotNull Village village, @NotNull Culture culture) {
+        List<PlacedBuilding> buildings = new ArrayList<>(village.buildings());
+        buildings.sort(java.util.Comparator.comparing(PlacedBuilding::id));
+        Map<UUID, Integer> housingFree = new HashMap<>();
+        Map<UUID, BuildingBlueprint> blueprints = new HashMap<>();
+        for (PlacedBuilding building : buildings) {
+            culture.building(building.blueprintId()).ifPresent(blueprint -> {
+                blueprints.put(building.id(), blueprint);
+                if (blueprint.housing() > 0) {
+                    housingFree.put(building.id(), blueprint.housing());
+                }
+            });
+        }
+        Map<UUID, Integer> workers = new HashMap<>();
+        List<VillagerProfile> villagers = new ArrayList<>(village.villagers());
+        villagers.sort(java.util.Comparator.comparing(VillagerProfile::id));
+        // First pass: keep what is still valid, so nobody is evicted by a newcomer.
+        List<VillagerProfile> homeless = new ArrayList<>();
+        List<VillagerProfile> jobless = new ArrayList<>();
+        for (VillagerProfile villager : villagers) {
+            UUID home = villager.homeBuilding();
+            Integer free = home == null ? null : housingFree.get(home);
+            if (free != null && free > 0) {
+                housingFree.put(home, free - 1);
+            } else {
+                homeless.add(villager);
+            }
+            UUID work = villager.workBuilding();
+            if (work != null && hosts(blueprints.get(work), villager.roleId())) {
+                workers.merge(work, 1, Integer::sum);
+            } else {
+                jobless.add(villager);
+            }
+        }
+        Map<UUID, VillagerProfile> changed = new HashMap<>();
+        for (VillagerProfile villager : homeless) {
+            UUID best = null;
+            int bestFree = 0;
+            for (PlacedBuilding building : buildings) {
+                int free = housingFree.getOrDefault(building.id(), 0);
+                if (free > bestFree) {
+                    best = building.id();
+                    bestFree = free;
+                }
+            }
+            if (best != null) {
+                housingFree.put(best, bestFree - 1);
+            }
+            if (!java.util.Objects.equals(best, villager.homeBuilding())) {
+                changed.put(villager.id(), villager.withHome(best));
+            }
+        }
+        for (VillagerProfile villager : jobless) {
+            UUID best = null;
+            int fewest = Integer.MAX_VALUE;
+            for (PlacedBuilding building : buildings) {
+                if (!hosts(blueprints.get(building.id()), villager.roleId())) {
+                    continue;
+                }
+                int count = workers.getOrDefault(building.id(), 0);
+                if (count < fewest) {
+                    best = building.id();
+                    fewest = count;
+                }
+            }
+            if (best != null) {
+                workers.merge(best, 1, Integer::sum);
+            }
+            VillagerProfile current = changed.getOrDefault(villager.id(), villager);
+            if (!java.util.Objects.equals(best, current.workBuilding())) {
+                changed.put(villager.id(), current.withWork(best));
+            }
+        }
+        changed.values().forEach(village::putVillager);
+        return changed.size();
+    }
+
+    private static boolean hosts(BuildingBlueprint blueprint, String roleId) {
+        return blueprint != null && blueprint.roles().contains(roleId);
     }
 
     // ------------------------------------------------------------------ growth

@@ -9,6 +9,10 @@ import dev.ninetwofive.livetowns.culture.BukkitBlockDataResolver;
 import dev.ninetwofive.livetowns.culture.CultureRegistry;
 import dev.ninetwofive.livetowns.gui.GuiListener;
 import dev.ninetwofive.livetowns.gui.GuiService;
+import dev.ninetwofive.livetowns.npc.BukkitBlockClassifier;
+import dev.ninetwofive.livetowns.npc.NpcDirectory;
+import dev.ninetwofive.livetowns.npc.NpcService;
+import dev.ninetwofive.livetowns.npc.packet.PacketEventsTransport;
 import dev.ninetwofive.livetowns.protection.ProtectionListener;
 import dev.ninetwofive.livetowns.protection.ProtectionService;
 import dev.ninetwofive.livetowns.protection.VillageEntryNotifier;
@@ -24,6 +28,7 @@ import dev.ninetwofive.livetowns.village.PlayerPositionTracker;
 import dev.ninetwofive.livetowns.village.VillageFactory;
 import dev.ninetwofive.livetowns.village.VillageManager;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.logging.Level;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -53,6 +58,7 @@ public final class LiveTownsPlugin extends JavaPlugin {
     private CurrencyResolver currencies;
     private TradeService trades;
     private GuiService guis;
+    private NpcService npcs;
 
     @Override
     public void onEnable() {
@@ -105,6 +111,7 @@ public final class LiveTownsPlugin extends JavaPlugin {
         trades = new TradeService(configManager, currencies, clock);
         guis = new GuiService(getServer(), scheduler, configManager, cultureRegistry, villageManager, trades, clock);
         getServer().getPluginManager().registerEvents(new GuiListener(), this);
+        startNpcs(blockData, clock);
         constructionManager = new ConstructionManager(getServer(), scheduler, configManager, cultureRegistry,
                 villageManager, simulation, blockData, playerTracker, clock, getLogger());
         simulationEngine = new VillageSimulationEngine(scheduler, configManager, cultureRegistry, villageManager,
@@ -123,6 +130,11 @@ public final class LiveTownsPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         // Each step is isolated: a failure in one must never skip the final save.
+        shutdownStep("removing villager NPCs", () -> {
+            if (npcs != null) {
+                npcs.shutdown();
+            }
+        });
         shutdownStep("closing menus", () -> {
             if (guis != null) {
                 guis.closeAll();
@@ -156,6 +168,33 @@ public final class LiveTownsPlugin extends JavaPlugin {
         });
     }
 
+    /**
+     * Shows villagers as packet NPCs when PacketEvents is installed. PacketEvents types are only
+     * touched after the plugin is known to be enabled, so the class is never loaded without it.
+     */
+    private void startNpcs(BukkitBlockDataResolver blockData, Clock clock) {
+        if (!getServer().getPluginManager().isPluginEnabled("packetevents")) {
+            getLogger().info("PacketEvents is not installed; villagers will not be shown as NPCs.");
+            return;
+        }
+        try {
+            if (!PacketEventsTransport.available()) {
+                getLogger().warning("PacketEvents is installed but not initialised; villagers will not be shown.");
+                return;
+            }
+            NpcDirectory directory = new NpcDirectory(PacketEventsTransport.entityIds(),
+                    new BukkitBlockClassifier(blockData));
+            NpcService service = new NpcService(getServer(), scheduler, configManager, cultureRegistry,
+                    villageManager, guis, directory, clock, getLogger());
+            getServer().getPluginManager().registerEvents(service, this);
+            service.start(PacketEventsTransport.create(service, getLogger()));
+            npcs = service;
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.WARNING, "Could not hook into PacketEvents; villagers will not be shown. "
+                    + "Is the installed PacketEvents version supported?", exception);
+        }
+    }
+
     private void shutdownStep(String what, Runnable step) {
         try {
             step.run();
@@ -183,6 +222,9 @@ public final class LiveTownsPlugin extends JavaPlugin {
         }
         if (currencies != null) {
             currencies.reset();
+        }
+        if (npcs != null) {
+            npcs.reload();
         }
         return result;
     }
@@ -262,6 +304,13 @@ public final class LiveTownsPlugin extends JavaPlugin {
      */
     public @NotNull GuiService guis() {
         return requireEnabled(guis);
+    }
+
+    /**
+     * @return the villager NPC service, or empty when PacketEvents is not installed
+     */
+    public @NotNull Optional<NpcService> npcs() {
+        return Optional.ofNullable(npcs);
     }
 
     /**

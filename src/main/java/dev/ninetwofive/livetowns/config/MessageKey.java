@@ -96,7 +96,9 @@ public enum MessageKey {
     GUI_INFO_STORAGE_NONE("gui.info.storage.none"),
     GUI_INFO_STORAGE_MORE("gui.info.storage.more"),
     GUI_INFO_MARKET_NAME("gui.info.market.name"),
-    GUI_INFO_MARKET_LORE("gui.info.market.lore");
+    GUI_INFO_MARKET_LORE("gui.info.market.lore"),
+
+    NPC_NAME("npc.name");
 
     /** Section holding tier display names, keyed by tier id. */
     public static final String TIER_SECTION = "reputation.tiers";

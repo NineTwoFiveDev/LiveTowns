@@ -154,3 +154,8 @@ gui:
     market:
       name: "<green>Visit the market"
       lore: "<gray>Buy and sell with the villagers"
+
+# Villager NPCs.
+npc:
+  # Name tag. <name> <role> <village>
+  name: "<white><name></white> <gray>(<role>)"

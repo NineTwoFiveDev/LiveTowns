@@ -119,6 +119,11 @@ protection:
     stay-ticks: 50
     fade-out-ticks: 15
 
+# Villagers are shown as packet-only NPCs: they are not real entities, so they cost the server no
+# entity ticking and can never be killed, pushed or stolen. Requires the PacketEvents plugin; without
+# it villages still work, but nobody is shown walking around them.
+# Villagers stand in their workplace by day and in their home at night. Right-click a villager to
+# open the village market; sneak and right-click to open the village overview.
 npcs:
   enabled: true
   # Packet NPCs are only sent to players within this distance.
@@ -127,7 +132,13 @@ npcs:
   max-visible-per-player: 40
   # How often NPC visibility and movement packets are refreshed.
   update-interval-ticks: 4
+  # NPCs turn their heads towards players closer than look-distance blocks.
   look-at-players: true
+  look-distance: 8
+  # false shows a villager's name only while a player looks at them, like a named mob.
+  always-show-names: false
+  # How close a player must stand to use a villager (2-8 blocks).
+  interact-distance: 6
 
 reputation:
   min: -1000

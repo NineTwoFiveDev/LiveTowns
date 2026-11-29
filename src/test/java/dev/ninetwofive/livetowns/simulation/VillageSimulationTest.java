@@ -3,6 +3,7 @@ package dev.ninetwofive.livetowns.simulation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dejvokep.boostedyaml.YamlDocument;
@@ -26,6 +27,9 @@ import java.util.UUID;
 import org.bukkit.Material;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import dev.ninetwofive.livetowns.domain.village.VillagerProfile;
+import dev.ninetwofive.livetowns.domain.village.PlacedBuilding;
+import dev.ninetwofive.livetowns.domain.BuildRotation;
 
 class VillageSimulationTest {
 
@@ -67,6 +71,45 @@ class VillageSimulationTest {
         assertEquals("town_hall", hall.blueprintId());
         assertEquals(new BlockPos(-3, 64, -3), hall.origin());
         assertEquals("Falaise", found(manager, 5000).name());
+    }
+
+    @Test
+    void villagersGetHomesAndWorkplacesWithinCapacity() {
+        VillageManager manager = new VillageManager();
+        Village village = found(manager, 0);
+        PlacedBuilding hall = new PlacedBuilding(UUID.randomUUID(), "town_hall", new BlockPos(-3, 64, -3),
+                BuildRotation.NONE, T0);
+        PlacedBuilding house = new PlacedBuilding(UUID.randomUUID(), "house_small", new BlockPos(10, 64, 0),
+                BuildRotation.NONE, T0);
+        PlacedBuilding farm = new PlacedBuilding(UUID.randomUUID(), "farm", new BlockPos(-15, 64, 0),
+                BuildRotation.NONE, T0);
+        village.addBuilding(hall);
+        village.addBuilding(house);
+        village.addBuilding(farm);
+
+        assertEquals(3, VillageSimulation.assignBuildings(village, culture));
+        java.util.Map<UUID, Integer> residents = new java.util.HashMap<>();
+        for (VillagerProfile villager : village.villagers()) {
+            assertNotNull(villager.homeBuilding(), villager.toString());
+            residents.merge(villager.homeBuilding(), 1, Integer::sum);
+            UUID expectedWork = villager.roleId().equals("chief") ? hall.id() : farm.id();
+            assertEquals(expectedWork, villager.workBuilding(), villager.toString());
+        }
+        assertTrue(residents.getOrDefault(hall.id(), 0) <= 2);
+        assertTrue(residents.getOrDefault(house.id(), 0) <= 3);
+        // Stable: a second pass changes nothing.
+        assertEquals(0, VillageSimulation.assignBuildings(village, culture));
+
+        // The field is gone: removing it already cleared the farmers' workplace, and with no other
+        // field there is nothing to reassign. Nobody loses a home.
+        village.removeBuilding(farm.id());
+        assertEquals(0, VillageSimulation.assignBuildings(village, culture));
+        for (VillagerProfile villager : village.villagers()) {
+            assertNotNull(villager.homeBuilding());
+            if (villager.roleId().equals("farmer")) {
+                assertNull(villager.workBuilding());
+            }
+        }
     }
 
     @Test
