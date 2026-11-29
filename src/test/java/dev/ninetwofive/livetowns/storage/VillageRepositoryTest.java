@@ -305,6 +305,7 @@ class VillageRepositoryTest {
         VillageRepository.LoadResult loaded = repository(database).loadAll().get(10, TimeUnit.SECONDS);
         assertEquals(1, loaded.villages().size(), loaded.problems()::toString);
         assertEquals(0L, loaded.villages().getFirst().carryRestock());
+        assertFalse(loaded.villages().getFirst().constructionPaused());
     }
 
     // ------------------------------------------------------------------ helpers
@@ -368,6 +369,7 @@ class VillageRepositoryTest {
         });
         village.setStock("bread", 12);
         village.setStock("tools", 0);
+        village.setConstructionPaused(true);
         village.adjustReputation(UUID.randomUUID(), 40, settings.reputation(), T0.plus(Duration.ofHours(1)));
         village.adjustReputation(UUID.randomUUID(), -25, settings.reputation(), T0.plus(Duration.ofMinutes(30)));
         village.rename("Bayeux-sur-Mer «test» ü");
@@ -406,7 +408,7 @@ class VillageRepositoryTest {
                     .append(s.lastSimulated().toEpochMilli()).append('|').append(s.ledgerCapacity()).append('|')
                     .append(new java.util.TreeMap<>(s.resources())).append('|')
                     .append(s.carryConstruction()).append('|').append(s.carryGrowth()).append('|')
-                    .append(s.carryRestock()).append('|')
+                    .append(s.carryRestock()).append('|').append(s.constructionPaused()).append('|')
                     .append(new java.util.TreeMap<>(s.roleCarry())).append('|')
                     .append(new java.util.TreeMap<>(s.stock())).append('\n');
             s.buildings().forEach(b -> out.append(ids ? b.id() : "").append(' ').append(b.blueprintId()).append(' ')

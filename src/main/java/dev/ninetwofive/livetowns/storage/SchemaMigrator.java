@@ -62,7 +62,9 @@ public final class SchemaMigrator {
                 execute(connection, sql);
             }),
             new Migration(2, "add market restock progress", (connection, dialect, schema) ->
-                    addColumnIfMissing(connection, schema.villages(), "carry_restock", "BIGINT NOT NULL DEFAULT 0")));
+                    addColumnIfMissing(connection, schema.villages(), "carry_restock", "BIGINT NOT NULL DEFAULT 0")),
+            new Migration(3, "add construction pause flag", (connection, dialect, schema) ->
+                    addColumnIfMissing(connection, schema.villages(), "construction_paused", "INT NOT NULL DEFAULT 0")));
 
     /** @return the version this build writes */
     public static int latestVersion() {

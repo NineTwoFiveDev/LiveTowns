@@ -3,10 +3,9 @@
 Living, growing NPC villages for Paper, Purpur and Folia. Server-side only: vanilla Java and
 Bedrock (Geyser) clients need no mods.
 
-> Status: **Phase 6, villager NPCs.** Scaffolding, the domain model, culture loading, the spatial
-> index, the rate-limited builder, the background simulation, async SQLite/MySQL/MariaDB storage,
-> village protection, entry titles, trading, the market and village menus and packet villager NPCs
-> are in place. Commands and the Vault/PlaceholderAPI hooks arrive in Phase 7.
+> Status: **Phase 7, commands and hooks.** All seven phases are in place: the domain model, cultures,
+> the rate-limited builder, the background simulation, async SQLite/MySQL/MariaDB storage,
+> protection, trading, menus, packet villager NPCs, commands, Vault and PlaceholderAPI.
 
 ## Requirements
 
@@ -32,9 +31,11 @@ Paper.
 src/main/java/dev/ninetwofive/livetowns/
 ├── LiveTownsPlugin.java          entry point, lifecycle wiring
 ├── config/                       BoostedYAML loading, validated settings snapshot, MiniMessage messages
+├── command/                      /village and /villageadmin (Brigadier): CommandService, LiveTownsCommands
 ├── construction/                 ConstructionManager (in-world builder) and the shared BlockBudget
 ├── culture/                      culture YAML parser, registry, block data validation
 ├── domain/                       positions, bounds, rotation, resources and the resource ledger
+├── hook/                         PlaceholderAPI expansion (Placeholders, LiveTownsExpansion)
 ├── gui/                          read-only chest menus: Gui, GuiListener, TradeGui, VillageInfoGui, GuiService
 │   ├── culture/                  Culture, BuildingBlueprint, VillagerRole, TradeOffer, CurrencySpec
 │   └── village/                  Village, ConstructionTask, ReputationStanding, VillagerProfile, PlacedBuilding
@@ -109,6 +110,42 @@ pushed or leashed, and survive any mob-clearing plugin.
 * Right-click a villager to open the market, sneak and right-click for the village overview. Clicks
   are checked against `interact-distance` on the player's thread before a menu opens.
 * Without PacketEvents everything else works; the plugin logs that NPCs are off.
+
+## Commands
+
+Both commands use Paper's Brigadier API, so arguments are checked and tab-completed by the client and
+players only see subcommands they have permission for. Village names with spaces are typed in
+quotes, for example `/va tp "New Town"`; tab completion adds the quotes.
+
+| Command | Permission | |
+|---|---|---|
+| `/village` | `livetowns.command.village` | overview of the village you stand in, or the nearest one |
+| `/village info <village>` | `livetowns.village.info` | a village's overview menu |
+| `/village market` | `livetowns.village.trade` | market of the village you stand in |
+| `/village reputation [village]` | `livetowns.village.reputation` | your standing |
+| `/village list [page]` | `livetowns.command.village` | every village |
+| `/va found <culture> [name]` | `livetowns.admin.spawn` | found a village centred on you |
+| `/va delete <village> [confirm]` | `livetowns.admin.spawn` | delete a village (buildings stay) |
+| `/va rename <village> <name>` | `livetowns.admin.spawn` | |
+| `/va resize <village> <radius> [force]` | `livetowns.admin.spawn` | `force` allows overlapping |
+| `/va tp <village>` | `livetowns.admin.teleport` | |
+| `/va construction <village> [pause\|resume]` | `livetowns.admin.construction` | queue status; the pause is saved |
+| `/va reputation <village> <player> <set\|add> <amount>` | `livetowns.admin.reputation` | |
+| `/va save`, `/va reload`, `/va version` | `livetowns.admin.save`, `.reload` | |
+
+`/va` is short for `/villageadmin`. Every message is in `messages.yml` under `command`.
+
+## Hooks
+
+* **Vault:** cultures whose currency is `ECONOMY` trade through the installed economy, and fall back
+  to their item without one (`hooks.vault`).
+* **PlaceholderAPI** (`hooks.placeholderapi`): `%livetowns_village%`, `%livetowns_in_village%`,
+  `%livetowns_village_culture%`, `%livetowns_village_population%`, `%livetowns_village_buildings%`,
+  `%livetowns_village_radius%`, `%livetowns_reputation%`, `%livetowns_tier%` (for the village the
+  player is in), `%livetowns_reputation_<village>%`, `%livetowns_tier_<village>%` and
+  `%livetowns_villages%`. They are safe to request from any thread: the player's village comes
+  from the position sampled on the player's own thread.
+* **PacketEvents:** villager NPCs, see above.
 
 ## How villages are saved
 

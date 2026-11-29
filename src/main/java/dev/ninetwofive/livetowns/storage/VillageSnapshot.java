@@ -49,6 +49,7 @@ import org.jetbrains.annotations.Nullable;
  * @param carryConstruction partial construction labour time, in milliseconds
  * @param carryGrowth       partial growth time, in milliseconds
  * @param carryRestock      time since the market last restocked, in milliseconds
+ * @param constructionPaused whether an admin paused construction
  */
 public record VillageSnapshot(
         @NotNull UUID id,
@@ -67,7 +68,8 @@ public record VillageSnapshot(
         @NotNull Map<String, Long> roleCarry,
         long carryConstruction,
         long carryGrowth,
-        long carryRestock) {
+        long carryRestock,
+        boolean constructionPaused) {
 
     /**
      * A construction task's stored state.
@@ -162,7 +164,7 @@ public record VillageSnapshot(
                     village.foundedAt(), village.lastSimulated(), village.ledgerCapacity(), resources,
                     village.buildings(), tasks, village.villagers(), village.stockSnapshot(), reputations,
                     carry.roleMillisSnapshot(), carry.constructionMillis(), carry.growthMillis(),
-                    carry.restockMillis());
+                    carry.restockMillis(), village.constructionPaused());
         });
     }
 
@@ -207,6 +209,7 @@ public record VillageSnapshot(
             carry.setConstructionMillis(carryConstruction);
             carry.setGrowthMillis(carryGrowth);
             carry.setRestockMillis(carryRestock);
+            village.setConstructionPaused(constructionPaused);
             village.clearDirty();
         });
         return village;

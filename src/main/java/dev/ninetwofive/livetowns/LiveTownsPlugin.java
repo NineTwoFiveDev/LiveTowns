@@ -1,5 +1,7 @@
 package dev.ninetwofive.livetowns;
 
+import dev.ninetwofive.livetowns.command.CommandService;
+import dev.ninetwofive.livetowns.command.LiveTownsCommands;
 import dev.ninetwofive.livetowns.config.ConfigException;
 import dev.ninetwofive.livetowns.config.ConfigManager;
 import dev.ninetwofive.livetowns.config.Messages;
@@ -9,6 +11,8 @@ import dev.ninetwofive.livetowns.culture.BukkitBlockDataResolver;
 import dev.ninetwofive.livetowns.culture.CultureRegistry;
 import dev.ninetwofive.livetowns.gui.GuiListener;
 import dev.ninetwofive.livetowns.gui.GuiService;
+import dev.ninetwofive.livetowns.hook.LiveTownsExpansion;
+import dev.ninetwofive.livetowns.hook.Placeholders;
 import dev.ninetwofive.livetowns.npc.BukkitBlockClassifier;
 import dev.ninetwofive.livetowns.npc.NpcDirectory;
 import dev.ninetwofive.livetowns.npc.NpcService;
@@ -27,7 +31,9 @@ import dev.ninetwofive.livetowns.trade.TradeService;
 import dev.ninetwofive.livetowns.village.PlayerPositionTracker;
 import dev.ninetwofive.livetowns.village.VillageFactory;
 import dev.ninetwofive.livetowns.village.VillageManager;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.time.Clock;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import java.util.Optional;
 import java.util.logging.Level;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -118,6 +124,8 @@ public final class LiveTownsPlugin extends JavaPlugin {
                 simulation, constructionManager, playerTracker, clock, getLogger());
         simulationEngine.start();
         storage.start();
+        registerCommands(clock);
+        startHooks();
 
         getLogger().info("LiveTowns " + getPluginMeta().getVersion() + " enabled on "
                 + getServer().getName() + " " + getServer().getMinecraftVersion()
@@ -166,6 +174,37 @@ public final class LiveTownsPlugin extends JavaPlugin {
                 scheduler.shutdown();
             }
         });
+    }
+
+    /** Registers the PlaceholderAPI expansion when PlaceholderAPI is installed and hooks.placeholderapi is on. */
+    private void startHooks() {
+        if (!settings().hooks().placeholderApi()
+                || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        try {
+            Placeholders placeholders = new Placeholders(villageManager, playerTracker::position, this::settings,
+                    cultureRegistry::get,
+                    tier -> PlainTextComponentSerializer.plainText().serialize(messages().tierName(tier)),
+                    text -> PlainTextComponentSerializer.plainText().serialize(Messages.miniMessage().deserialize(text)));
+            if (LiveTownsExpansion.install(placeholders, getPluginMeta().getVersion(),
+                    String.join(", ", getPluginMeta().getAuthors())) != null) {
+                getLogger().info("Registered the %livetowns_...% PlaceholderAPI placeholders.");
+            } else {
+                getLogger().warning("PlaceholderAPI refused the livetowns placeholders.");
+            }
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.WARNING, "Could not hook into PlaceholderAPI", exception);
+        }
+    }
+
+    private void registerCommands(Clock clock) {
+        CommandService service = new CommandService(getServer(), scheduler, configManager, cultureRegistry,
+                villageManager, villageFactory, constructionManager, storage, guis, this::reloadConfiguration, clock,
+                getLogger(), getPluginMeta().getVersion());
+        LiveTownsCommands commands = new LiveTownsCommands(service, configManager);
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
+                event -> commands.register(event.registrar()));
     }
 
     /**

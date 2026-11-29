@@ -110,6 +110,15 @@ public final class PlayerPositionTracker implements Listener {
     }
 
     /**
+     * @param playerId a player
+     * @return the player's last sampled position (at most {@link #PERIOD_TICKS} ticks old), if tracked;
+     *         safe to call from any thread
+     */
+    public @NotNull java.util.Optional<Position> position(@NotNull UUID playerId) {
+        return java.util.Optional.ofNullable(positions.get(playerId));
+    }
+
+    /**
      * @return snapshot of all known positions
      */
     public @NotNull Collection<Position> positions() {

@@ -194,7 +194,7 @@ public final class ConstructionManager {
             return;
         }
         Village village = found.get();
-        if (!rules.enabled()) {
+        if (!rules.enabled() || village.constructionPaused()) {
             return;
         }
         Optional<Culture> culture = cultures.get(village.cultureId());

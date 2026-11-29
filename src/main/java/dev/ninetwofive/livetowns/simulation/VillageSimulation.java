@@ -106,7 +106,7 @@ public final class VillageSimulation {
                 produce(village, culture, stepMillis, multiplier, acc);
                 grow(village, culture, settings, stepMillis, acc);
                 restock(village, culture, settings, stepMillis);
-                if (mode == Mode.IDLE && settings.construction().enabled()) {
+                if (mode == Mode.IDLE && settings.construction().enabled() && !village.constructionPaused()) {
                     construct(village, culture, settings, stepMillis, canGrowTo, onGrow, acc);
                 }
                 remaining = remaining.minus(step);
